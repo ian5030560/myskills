@@ -25,6 +25,7 @@ Run tests:
 pytest tests/pdf/
 pytest tests/write_paper_notes/
 pytest tests/evaluate_paper/
+pytest tests/compare_models/
 pytest tests/test_skill_files.py
 ```
 Run a single test with a pytest node id, e.g.:
@@ -38,6 +39,7 @@ pylint pdf/scripts/*.py --rcfile=.pylintrc
 pylint write-paper-notes/scripts/*.py --rcfile=.pylintrc
 pylint evaluate-paper/scripts/*.py --rcfile=.pylintrc
 pylint benchmarks/olmocr/*.py --rcfile=.pylintrc
+pylint benchmarks/compare-models/*.py --rcfile=.pylintrc
 ```
 Run lint from the repo root: `.pylintrc` resolves each skill's `scripts/` against the working directory.
 
@@ -94,10 +96,14 @@ Appraises one PDF paper against the user's research question; steps are in `eval
 ### `benchmarks/olmocr/`
 A manual development tool (not a skill, not pytest) that scores `extract_text.py` on the `multi_column` (order) and `long_tiny_text` (present) categories of olmOCR-Bench with the official scorer, and compares each run with the committed `baseline.json`. `setup_venv.py --python <3.11+>` builds the scorer's own gitignored `.venv`, `fetch.py` downloads the data into the gitignored `data/`, `run.py` extracts, scores and prints the delta (newly failing/passing test IDs); `run.py --update-baseline` accepts a run. PDFs with no text layer are excluded and counted. Details, exclusions and Windows workarounds are in `benchmarks/olmocr/README.md`; the spec is `.scratch/olmocr-bench/spec.md`.
 
+### `benchmarks/compare-models/`
+A manual development tool (not a skill) that runs `evaluate-paper` through `claude -p` on several models and compares the reports. `run.sh [--models opus,sonnet,haiku] [--runs N] [--pdf ...] [--question ...] [--out ...]` writes `<out>/<model>-<n>/{run.json,time.txt,appraisal.md,metrics.json}` (default `test-papers/output/compare`, gitignored); `check.py --dir <out>` mechanically checks the `report-format.md` rules that a script can check, prints cost, turns and time from `run.json`, the usage label of each run, and whether each model's labels agree across runs. `rubric.md` is the manual rubric for facts and judgement quality, and `results-3d-mem.md` records the rounds run so far. The prompt in `run.sh` tells the model to pick the title-search candidate itself, which departs from SKILL.md (the user picks).
+
 ### Tests
 - `tests/pdf/` drives the five scripts via `subprocess.run([sys.executable, script, ...])` — CLI behavior only, no direct imports. Its OCR tests (`test_images_extractor.py`) are `@pytest.mark.skipif(not tesseract_available())`, so most of the suite passes without a Tesseract system install.
 - `tests/write_paper_notes/` also drives its three scripts via subprocess only. Crop trimming is asserted through the final box `crop_figure.py` prints, compared with the known layout of a generated PDF (`CROP_LAYOUT` in `conftest.py`) — no image analysis.
 - `tests/evaluate_paper/` runs `fetch_metrics.py` as a subprocess against a fake local HTTP server that plays OpenAlex (`/openalex`) and Crossref (`/crossref`) via `--api-base`; tests never touch the real network. Only the script is tested; the checklists, content rules and report format are written guidance and are checked by `tests/test_skill_files.py` for structure only.
+- `tests/compare_models/` runs `benchmarks/compare-models/check.py` as a subprocess on generated report folders; `run.sh` is not under pytest (it needs the real `claude` CLI and is verified by a manual run).
 - Each suite's `conftest.py` prepends its own skill's `scripts/` dir to `sys.path`; `.pylintrc` adds every `*/scripts` dir (relative to the working directory) via `init-hook`.
 - `tests/test_skill_files.py` is repo-wide rather than per-skill; its negative cases build throwaway skill folders in `tmp_path` to prove each check fails on a violation.
 - All test fixtures (sample PDFs) are generated at runtime inside `conftest.py` helpers (e.g. `_create_simple_pdf`, `_create_crop_pdf`) — there are no static fixture files on disk.
