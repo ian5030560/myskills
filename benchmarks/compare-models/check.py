@@ -49,12 +49,15 @@ def first_h2(text):
 
 
 def jif_misnamed(text):
-    """2yr_mean_citedness must not be called plain JIF (rule 8)."""
-    if "2yr_mean_citedness" not in text:
-        return False
-    if not re.search(r"(?<![\w-])JIF(?![-\w])", text):
-        return False
-    return not re.search(r"JIF.{0,6}類似|JIF-style|JIF ?式|不是.{0,12}JIF", text)
+    """2yr_mean_citedness must not be called plain JIF on the same line (rule 8)."""
+    for line in text.splitlines():
+        if "2yr_mean_citedness" not in line:
+            continue
+        if not re.search(r"(?<![\w-])JIF(?![-\w])", line):
+            continue
+        if not re.search(r"JIF.{0,6}類似|JIF-style|JIF ?式|不是.{0,12}JIF", line):
+            return True
+    return False
 
 
 def check_report(text):
@@ -62,7 +65,7 @@ def check_report(text):
     has_mcp = "來源：MCP" in text
     return [
         ("結論" in first_h2(text), "規則 1：第一個 ## 區段是結論"),
-        (not re.search(r"總分|[★☆]{2}|\d+\s*/\s*\d+\s*分|(整體|綜合|品質|總體)(評)?分", text),
+        (not re.search(r"總分|[★☆]{2}|\d+\s*/\s*\d+\s*分|(整體|綜合|品質|總體)(評)?分(?![析類別布層組歧配])", text),
          "規則 4：沒有分數或星等"),
         ("仍需確認" in text, "規則 5：有「仍需確認」"),
         (not re.search(r"(?i)not retracted|沒有被撤稿|未被撤稿", text)

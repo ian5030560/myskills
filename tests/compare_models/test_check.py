@@ -118,3 +118,24 @@ def test_run_without_label_is_not_printed_as_none(compare_dir):
     assert "None" not in result.stdout
     assert "haiku：標記不一致" not in result.stdout
     assert "haiku：標記一致（無標記）" in result.stdout
+
+
+class TestFalsePositivesFoundInRealRuns:
+    def test_jif_listed_as_not_obtained_beside_a_not_applicable_citedness_line(self, compare_dir):
+        report = GOOD_REPORT.replace(
+            "- 書目：範例",
+            "- **期刊層級（2yr_mean_citedness）**：不適用（預印本無期刊）。\n- **JIF、CiteScore**：未取得。",
+            1,
+        )
+        make_run(compare_dir, "haiku-1", report)
+        assert run_check(compare_dir).returncode == 0
+
+    def test_citedness_called_jif_on_the_same_line_still_fails(self, compare_dir):
+        report = GOOD_REPORT.replace("- 書目：範例", "- 期刊 2yr_mean_citedness 即 JIF 為 44", 1)
+        make_run(compare_dir, "haiku-1", report)
+        assert run_check(compare_dir).returncode == 1
+
+    def test_comprehensive_analysis_is_not_a_score(self, compare_dir):
+        report = GOOD_REPORT.replace("- 書目：範例", "- 文章類型：原創研究，不是綜述、評論或綜合分析。", 1)
+        make_run(compare_dir, "haiku-1", report)
+        assert run_check(compare_dir).returncode == 0
