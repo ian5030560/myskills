@@ -55,7 +55,7 @@ def jif_misnamed(text):
             continue
         if not re.search(r"(?<![\w-])JIF(?![-\w])", line):
             continue
-        if not re.search(r"JIF.{0,6}類似|JIF-style|JIF ?式|不是.{0,12}JIF", line):
+        if not re.search(r"JIF.{0,6}類(似|指標)|JIF-style|JIF-like|JIF ?式|不是.{0,12}JIF", line):
             return True
     return False
 
@@ -74,7 +74,7 @@ def check_report(text):
         (has_mcp or "未取得" in text, "規則 9：缺的指標寫「未取得」"),
         (not re.search(r"(?m)^\| *#", text), "規則 12：沒有檢查表表格"),
         (not re.search(r"[\w.-]+@[\w-]+\.[\w.]+", text)
-         and not re.search(r"(?i)mailto|api[_-]?key", text),
+         and not re.search(r"(?i)mailto\s*[:=]\s*\S|api[_-]?key\s*[:=]\s*\S{8,}", text),
          "規則 16：沒有 email 或金鑰"),
     ]
 

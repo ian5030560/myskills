@@ -139,3 +139,25 @@ class TestFalsePositivesFoundInRealRuns:
         report = GOOD_REPORT.replace("- 書目：範例", "- 文章類型：原創研究，不是綜述、評論或綜合分析。", 1)
         make_run(compare_dir, "haiku-1", report)
         assert run_check(compare_dir).returncode == 0
+
+
+def test_jif_class_indicator_wording_is_allowed(compare_dir):
+    report = GOOD_REPORT.replace(
+        "- 書目：範例",
+        "- 2yr_mean_citedness = 27.18。這是 OpenAlex 的 JIF 類指標，**不是** Clarivate 的 Journal Impact Factor。",
+        1,
+    )
+    make_run(compare_dir, "haiku-1", report)
+    assert run_check(compare_dir).returncode == 0
+
+
+class TestSecretRule:
+    def test_saying_there_is_no_key_or_email_is_not_a_leak(self, compare_dir):
+        report = GOOD_REPORT.replace("- 書目：範例", "- 自我檢查：無 API 金鑰、電子郵件或 mailto，也沒有 api_key。", 1)
+        make_run(compare_dir, "haiku-1", report)
+        assert run_check(compare_dir).returncode == 0
+
+    @pytest.mark.parametrize("leak", ["mailto=someone", "mailto:x", "api_key: sk-abc123def456", "API-KEY=abcdef123456"])
+    def test_an_actual_mailto_value_or_key_value_fails(self, compare_dir, leak):
+        make_run(compare_dir, "haiku-1", GOOD_REPORT.replace("- 書目：範例", f"- {leak}", 1))
+        assert run_check(compare_dir).returncode == 1

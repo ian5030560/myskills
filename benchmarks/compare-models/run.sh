@@ -44,7 +44,7 @@ for model in "${model_list[@]}"; do
     status=0
     claude -p "$prompt" --model "$model" --output-format json \
       --permission-mode acceptEdits \
-      --allowedTools "Read" "Write" "Edit" "Glob" "Grep" "Bash(python:*)" \
+      --allowedTools "Read" "Write" "Edit" "Glob" "Grep" "Bash(python:*)" "Bash(cd:*)" "PowerShell(python:*)" \
       --max-turns 60 < /dev/null > "$dir/run.json" || status=$?
     echo "$(( $(date +%s) - start )) 秒，結束碼 $status" | tee "$dir/time.txt"
   done
