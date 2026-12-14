@@ -143,6 +143,7 @@ def run_fetch(fake_api, tmp_path):
         full_env = {k: v for k, v in os.environ.items() if k != "CROSSREF_MAILTO"}
         full_env["PYTHONIOENCODING"] = "utf-8"
         full_env.update(env or {})
+        full_env = {k: v for k, v in full_env.items() if v is not None}  # None removes a variable
         cmd = [sys.executable, str(FETCH_METRICS), *args]
         if use_fake_api:
             cmd += ["--api-base", fake_api.url]

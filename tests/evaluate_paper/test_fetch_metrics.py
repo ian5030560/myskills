@@ -1,5 +1,7 @@
 """Behaviour of fetch_metrics.py (DOI lookup), checked through its command line only."""
 
+import json
+
 import pytest
 
 from conftest import DOI, SOURCE_SHORT_ID, parse_output, run_ok
@@ -198,3 +200,44 @@ class TestSideEffects:
         result = run_fetch("--help", use_fake_api=False)
         assert result.returncode == 0
         assert b"--doi" in result.stdout and b"--api-base" in result.stdout
+
+
+class TestOutputEncoding:
+    """SKILL.md must not need an environment-variable prefix: the script sets UTF-8 itself."""
+
+    def test_non_ascii_titles_come_out_as_utf8_without_any_encoding_variable(self, fake_api, run_fetch):
+        title = "記憶系統中的影像處理"
+        fake_api.serve_openalex_search([{"title": title, "doi": DOI, "year": 2025}])
+        fake_api.serve_crossref_search([])
+        result = run_fetch("--title", title,
+                           env={"PYTHONIOENCODING": None, "PYTHONUTF8": None})
+        assert result.returncode == 0, result.stderr.decode("utf-8", "replace")
+        assert title in result.stdout.decode("utf-8")
+
+
+class TestOutputFile:
+    """--output lets SKILL.md save metrics.json without a shell redirect (which permission rules treat separately)."""
+
+    def test_json_goes_to_the_file_and_stdout_is_one_short_line(self, fake_api, run_fetch, tmp_path):
+        fake_api.serve_everything(openalex={"cited_by_count": 120})
+        target = tmp_path / "work" / "metrics.json"
+        result = run_fetch("--doi", DOI, "--output", str(target))
+        assert result.returncode == 0, result.stderr.decode("utf-8", "replace")
+        saved = json.loads(target.read_text(encoding="utf-8"))
+        assert saved["article"]["openalex"]["cited_by_count"] == 120
+        lines = result.stdout.decode("utf-8").strip().splitlines()
+        assert len(lines) == 1 and str(target) in lines[0]
+
+    def test_file_is_written_even_when_every_source_fails(self, run_fetch, tmp_path):
+        target = tmp_path / "metrics.json"
+        result = run_fetch("--doi", DOI, "--output", str(target))  # fake server has no routes
+        assert result.returncode == 1
+        assert json.loads(target.read_text(encoding="utf-8"))["retraction"]["status"] == "unknown"
+
+    def test_unwritable_target_is_reported_not_a_traceback(self, fake_api, run_fetch, tmp_path):
+        fake_api.serve_everything()
+        blocker = tmp_path / "a_file"
+        blocker.write_text("x", encoding="utf-8")
+        result = run_fetch("--doi", DOI, "--output", str(blocker / "metrics.json"))
+        assert result.returncode == 2
+        assert b"Traceback" not in result.stderr and b"error:" in result.stderr

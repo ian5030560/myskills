@@ -1,12 +1,14 @@
 """Look up external metrics for one paper from OpenAlex and Crossref (no API keys).
 
     python fetch_metrics.py --doi 10.1234/abc
+    python fetch_metrics.py --doi 10.1234/abc --output work/metrics.json
     python fetch_metrics.py --title "Exact or approximate paper title"
 
 --doi prints one JSON object: article-level and journal-level numbers from each source side by
 side (never merged), plus a retraction verdict. --title only lists candidate papers (title, year,
 DOI) from each source; it never picks one or looks up metrics, so a person confirms which paper is
-meant and then runs --doi. Nothing is read from or written to disk.
+meant and then runs --doi. Nothing is read from disk; the only file ever written is the one named
+by --output, which receives the same JSON and leaves one line on stdout.
 
 Every source succeeds or fails on its own. A failure is reported with its source, identifier,
 time and reason, never as an empty result. Text that comes back from the APIs is treated purely
@@ -25,6 +27,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
+from pathlib import Path
 
 OPENALEX_BASE = "https://api.openalex.org"
 CROSSREF_BASE = "https://api.crossref.org"
@@ -417,6 +420,11 @@ def parse_args(argv):
     target.add_argument("--doi", help="DOI, with or without a doi.org prefix: look up metrics")
     target.add_argument("--title", help="paper title: list candidate papers only (no metrics)")
     parser.add_argument(
+        "--output",
+        help="Write the JSON to this file (UTF-8; parent folders are created) and print one line "
+             "with the path instead of the JSON",
+    )
+    parser.add_argument(
         "--api-base",
         help="Serve both APIs from one host for testing: OpenAlex at <base>/openalex, "
              "Crossref at <base>/crossref",
@@ -449,9 +457,20 @@ def main(argv=None):
         result = fetch_by_title(title, openalex_base, crossref_base, mailto)
         records = (result["candidates"]["openalex"], result["candidates"]["crossref"])
 
+    text = json.dumps(result, ensure_ascii=False, indent=2)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    print(json.dumps(result, ensure_ascii=False, indent=2))
+    if args.output:
+        try:
+            target = Path(args.output)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(text + "\n", encoding="utf-8")
+        except OSError as error:
+            print(f"error: cannot write {args.output!r}: {error.strerror or error}", file=sys.stderr)
+            return 2
+        print(f"wrote {target}")
+    else:
+        print(text)
     return 0 if any(r["ok"] for r in records) else 1
 
 
