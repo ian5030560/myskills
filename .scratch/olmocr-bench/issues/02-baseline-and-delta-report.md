@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** done (uncommitted)
+**Status:** done
 
 - [x] baseline 檔記錄日期、`extract_text.py` 所在 commit、評分器版本、各類別通過率與測試數、排除 PDF 數、通過的測試 ID
 - [x] run 預設只讀取 baseline 並印出：各類別差值、新增失敗與新增通過的測試 ID；分數下降時不以失敗結束

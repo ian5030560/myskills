@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** done (uncommitted)
+**Status:** done
 
 - [x] 接受 `--input` 與選填 `--output-dir`，輸出到 `<output-dir>/<input-stem>/text.md`；只用 PyMuPDF
 - [x] 非 `.pdf` 副檔名（含 `.docx`）以非零狀態結束，訊息說明只支援 PDF、請先另存成 PDF；找不到檔案也以非零狀態結束

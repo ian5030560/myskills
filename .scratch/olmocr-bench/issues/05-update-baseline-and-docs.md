@@ -4,7 +4,7 @@
 
 **Blocked by:** 03、04
 
-**Status:** done (uncommitted)
+**Status:** done
 
 - [x] 以修正後的 `extract_text.py` 執行 `--update-baseline`
 - [x] README 記錄兩項修正前後的分數與翻轉題目數

@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** done (uncommitted)
+**Status:** done
 
 - [x] 接受 `--input` 與選填 `--output-dir`，輸出到 `<output-dir>/<input-stem>/pages/`；只用 PyMuPDF
 - [x] 非 PDF 輸入與找不到檔案的處理和 01 一致

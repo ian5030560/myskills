@@ -4,7 +4,7 @@
 
 **Blocked by:** 04
 
-**Status:** done (uncommitted)
+**Status:** done
 
 - [x] 選擇規則檔：依研究設計對應 CASP（依設計分冊）、AMSTAR 2（系統性回顧）、MMAT（混合方法等）；不符任何檢查表時的處理
 - [x] AMSTAR 2 題目檔：回答為 Yes／Partial Yes／No，依 7 個關鍵領域（第 2、4、7、9、11、13、15 題）決定整體信心 High／Moderate／Low／Critically low；註明 BMJ 論文出處與 CC BY 4.0

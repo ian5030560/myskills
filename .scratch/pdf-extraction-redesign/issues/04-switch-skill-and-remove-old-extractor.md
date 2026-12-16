@@ -4,7 +4,7 @@
 
 **Blocked by:** 01、02、03
 
-**Status:** done (uncommitted)
+**Status:** done
 
 - [x] SKILL.md 步驟 1：執行文字擷取與頁面渲染兩個腳本
 - [x] SKILL.md 步驟 2：讀 `text.md`；依章節編號推斷標題層級；無文字層的頁面讀頁面圖；`Table N` 看頁面圖重建成 Markdown、不裁切；要放的圖在頁面圖上寬鬆框選後用裁切腳本，裁完檢查圖的四邊是否完整，不完整就放大重裁；只開需要的頁面圖

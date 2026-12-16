@@ -4,7 +4,7 @@
 
 **Blocked by:** 02（需要頁面圖的檔名規則與 manifest）
 
-**Status:** done (uncommitted)
+**Status:** done
 
 - [x] 輸入：頁面圖路徑、`x0,y0,x1,y1`（0–1 頁面比例）、名稱；頁碼取自檔名，PDF 取自 manifest
 - [x] 輸出 `images/<name>.png`，200 dpi、無格線

@@ -4,7 +4,7 @@
 
 **Blocked by:** 02
 
-**Status:** done (uncommitted)
+**Status:** done
 
 - [x] 測試先行：conftest 產生含 U+FB00–FB06 合字的 PDF，`text.md` 展開成對應字母序列，且不含任何這些字元
 - [x] 非合字的特殊字元（全形標點、上標、CJK）輸出不變

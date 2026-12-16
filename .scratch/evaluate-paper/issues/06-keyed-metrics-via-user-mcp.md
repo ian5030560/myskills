@@ -4,7 +4,7 @@
 
 **Blocked by:** 04
 
-**Status:** done (uncommitted)
+**Status:** done
 
 - [x] `SKILL.md` 只用功能描述需要的工具（例如「用 DOI 查 OpenAlex 的文章或期刊」「用 ISSN 或 DOI 查期刊的 JIF 或 CiteScore」），由 AI 對照當下可用的工具；不寫死、不推薦任何 MCP 名稱
 - [x] OpenAlex 額度用完（腳本標示「額度用完」）且有對應 MCP 時改用 MCP；沒有時註記「未取得」

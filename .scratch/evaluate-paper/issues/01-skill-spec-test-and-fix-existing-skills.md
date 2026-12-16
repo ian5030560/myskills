@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** done (uncommitted)
+**Status:** done
 
 - [x] 一個涵蓋全 repo 的測試，對每個 skill 資料夾參數化；排除 `.agents/`、`.claude/` 與虛擬環境資料夾；舊的 `write-paper-notes` 專屬 skill 檔案測試刪除
 - [x] 檢查：`SKILL.md` 存在；frontmatter 起訖與合法 YAML；只含 `name`、`description`、`license`、`compatibility`、`metadata`、`allowed-tools`

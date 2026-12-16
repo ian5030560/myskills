@@ -4,7 +4,7 @@
 
 **Blocked by:** 04
 
-**Status:** done (uncommitted)
+**Status:** done
 
 - [x] 兩篇都產出 `notes.md`，並逐條通過 `references/style-guide.md`
 - [x] 筆記中的章節結構對應論文章節編號

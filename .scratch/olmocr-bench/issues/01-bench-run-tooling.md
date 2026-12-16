@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** done (uncommitted)
+**Status:** done
 
 - [x] setup 指令用參數指定的 Python（≥3.11）在 benchmark 資料夾內建立獨立 venv，安裝釘死版本 `olmocr[bench]==0.4.27` 加 `numpy`；Python 版本過舊時以明確訊息結束；不安裝 chromium
 - [x] fetch 指令只下載 `multi_column`、`long_tiny_text` 的 jsonl 與 PDF 到 gitignored 資料夾，保留 `bench_data/` 版面，已存在的檔案跳過

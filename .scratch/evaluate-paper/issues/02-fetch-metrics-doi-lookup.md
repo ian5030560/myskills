@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** done (uncommitted)
+**Status:** done
 
 - [x] 命令列接受 `--doi`；可用 `--api-base` 覆寫 API 位址供測試；只使用標準函式庫；JSON 輸出到標準輸出；腳本不讀寫任何檔案
 - [x] 輸出分文章、期刊兩個層級（不查作者）：OpenAlex 的引用數、`is_retracted`、期刊的 `2yr_mean_citedness`（標示為仿 JIF 指標，不是 JIF）；Crossref 的 `is-referenced-by-count` 與 `update-to`／`updated-by` 撤稿紀錄；兩來源並列、不合併

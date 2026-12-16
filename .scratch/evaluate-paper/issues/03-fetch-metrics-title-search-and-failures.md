@@ -4,7 +4,7 @@
 
 **Blocked by:** 02
 
-**Status:** done (uncommitted)
+**Status:** done
 
 - [x] `--title` 與 `--doi` 二選一；題名查詢只輸出候選清單（題名、年份、DOI），不自動選定，也不為候選查指標
 - [x] 以 DOI 查詢時，回傳紀錄的 DOI 必須與查詢一致；不一致視為該來源失敗
