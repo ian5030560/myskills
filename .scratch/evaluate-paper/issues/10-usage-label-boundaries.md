@@ -4,7 +4,7 @@
 
 **Blocked by:** none
 
-**Status:** done; verified on one paper only
+**Status:** done; verified on three papers (背景 and 比較 only, no 主報告 sample)
 
 - [x] 為每個標記寫出具體條件，連結到內容判斷與檢查表的結果；例如「主報告」要求內容判斷第 2 項（回答研究問題）為 ok、且沒有會推翻主要結論的 concern；範圍明顯小於研究問題時不能標主報告
 - [x] 說明「背景」與「比較」怎麼分：兩者何時用哪一個，並各給一個簡短例子
