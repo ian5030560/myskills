@@ -18,5 +18,5 @@
 ## Comments
 
 - SKILL.md 步驟 2「Metrics that need a key」原本已涵蓋功能描述、額度用完改用 MCP、年份與分類、不安裝不推薦不索取金鑰。本次補上：MCP 取代腳本結果時也要附識別碼與查詢日期、不呼叫申請金鑰的端點。report-format 第 10 條擴充為涵蓋 MCP 來源標示與缺漏註記（未取得、所需功能種類、JCR／Scopus 查詢位置、不影響標記）。
-- 沒有 MCP 的觀察：本環境沒有 OpenAlex 或期刊指標類的 MCP。ticket 05 測試時對 CVPR 論文與 AF 統合分析各跑一次完整流程，報告都寫「未取得：JIF、CiteScore」並說明需要「用 ISSN 或 DOI 查期刊 JIF 或 CiteScore」的功能與查詢位置，報告完整。這不是為本 ticket 另跑的一次；修改後的措辭（第 10 條）尚未重跑。
+- 沒有 MCP 的觀察：本環境沒有 OpenAlex 或期刊指標類的 MCP。ticket 05 測試時對 cs.pdf與 AF 統合分析各跑一次完整流程，報告都寫「未取得：JIF、CiteScore」並說明需要「用 ISSN 或 DOI 查期刊 JIF 或 CiteScore」的功能與查詢位置，報告完整。這不是為本 ticket 另跑的一次；修改後的措辭（第 10 條）尚未重跑。
 - 未做：沒有 MCP 的情況下無法測試「有 MCP 時」的路徑（額度用完改用 MCP、JIF 取得），該路徑只有文字規則，未實測。
