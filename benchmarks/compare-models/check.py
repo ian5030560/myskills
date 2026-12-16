@@ -49,15 +49,38 @@ def first_h2(text):
 
 
 def jif_misnamed(text):
-    """2yr_mean_citedness must not be called plain JIF on the same line (rule 8)."""
+    """2yr_mean_citedness must not be called plain JIF on the same line (rule 8).
+
+    A line passes when at least one JIF on it is qualified (JIF 類、JIF 式、類 JIF、JIF-style)
+    or follows a denial (不是 Clarivate 的 JIF、不可與 JIF 比較). Reports often name the real JIF
+    plainly on the same line ("JIF 未取得，citedness 是 JIF 式數字，不是 JIF").
+    """
     for line in text.splitlines():
         if "2yr_mean_citedness" not in line:
             continue
-        if not re.search(r"(?<![\w-])JIF(?![-\w])", line):
-            continue
-        if not re.search(r"JIF.{0,6}類(似|指標)|JIF-style|JIF-like|JIF ?式|不是.{0,12}JIF", line):
+        mentions = list(re.finditer(r"(?<![\w-])JIF(?![-\w])", line))
+        if mentions and not any(_jif_qualified(line, m) for m in mentions):
             return True
     return False
+
+
+DENIAL_WINDOW = 30  # characters before a JIF where "不是 Clarivate 的 JIF" counts as a denial
+QUALIFIER_WINDOW = 8  # characters after a JIF where a qualifier such as " 類數字" is looked for
+
+
+def _jif_qualified(line, match):
+    """True when this JIF is qualified (JIF 類/型/式, 類 JIF) or follows a denial (不是、不可)."""
+    before = line[max(0, match.start() - DENIAL_WINDOW):match.start()]
+    after = line[match.end():match.end() + QUALIFIER_WINDOW]
+    return bool(re.match(r" ?[類型式]", after) or re.search(r"類 ?$|不是|不可|不能", before))
+
+
+# Rule 4: a score or star rating given to the paper. "綜合分析" is not a score, and neither is
+# "整體分數（Table 1–3）", which cites the paper's own results.
+SCORE_PATTERN = (
+    r"總分|[★☆]{2}|\d+\s*/\s*\d+\s*分"
+    r"|(整體|綜合|品質|總體)(評)?分(?![析類別布層組歧配])(?!數?[（(])"
+)
 
 
 def check_report(text):
@@ -65,7 +88,7 @@ def check_report(text):
     has_mcp = "來源：MCP" in text
     return [
         ("結論" in first_h2(text), "規則 1：第一個 ## 區段是結論"),
-        (not re.search(r"總分|[★☆]{2}|\d+\s*/\s*\d+\s*分|(整體|綜合|品質|總體)(評)?分(?![析類別布層組歧配])", text),
+        (not re.search(SCORE_PATTERN, text),
          "規則 4：沒有分數或星等"),
         ("仍需確認" in text, "規則 5：有「仍需確認」"),
         (not re.search(r"(?i)not retracted|沒有被撤稿|未被撤稿", text)

@@ -161,3 +161,47 @@ class TestSecretRule:
     def test_an_actual_mailto_value_or_key_value_fails(self, compare_dir, leak):
         make_run(compare_dir, "haiku-1", GOOD_REPORT.replace("- 書目：範例", f"- {leak}", 1))
         assert run_check(compare_dir).returncode == 1
+
+
+class TestRule8FalsePositivesFromRealReports:
+    """Wordings seen in real reports that correctly say the citedness number is not the JIF."""
+
+    @pytest.mark.parametrize(
+        "line",
+        [
+            "- **2yr_mean_citedness = 45.41**。這是 JIF 型的 OpenAlex 數字，不是 Clarivate 的 Journal Impact Factor，不可與 JIF 直接比較。",
+            "- `2yr_mean_citedness` 是 OpenAlex 算出的 JIF 類數字，不是 Clarivate 的 JIF，不能與 JIF 直接比較。",
+            "| 期刊層級 2yr_mean_citedness（JIF 類數字，不是 JIF） | OpenAlex | 45.41 |",
+        ],
+    )
+    def test_saying_it_is_jif_like_or_not_jif_passes(self, compare_dir, line):
+        make_run(compare_dir, "haiku-1", GOOD_REPORT.replace("- 書目：範例", line, 1))
+        assert run_check(compare_dir).returncode == 0
+
+    @pytest.mark.parametrize(
+        "line",
+        [
+            "- 指標未取得：JIF 與 CiteScore 皆未取得。目前只有 OpenAlex 的 `2yr_mean_citedness` 45.41，它是 JIF 式數字，不是 JIF。",
+            "- `2yr_mean_citedness` 為 14.42（類 JIF 數字，JIF-style，不是 Clarivate 的 JIF，不可直接與 JIF 比較）。",
+        ],
+    )
+    def test_one_qualified_jif_on_a_line_that_also_names_jif_plainly_passes(self, compare_dir, line):
+        make_run(compare_dir, "haiku-1", GOOD_REPORT.replace("- 書目：範例", line, 1))
+        assert run_check(compare_dir).returncode == 0
+
+    def test_jif_named_before_a_later_denial_still_fails(self, compare_dir):
+        line = "- 2yr_mean_citedness 即 JIF，這個數字不能與其他期刊直接比較。"
+        make_run(compare_dir, "haiku-1", GOOD_REPORT.replace("- 書目：範例", line, 1))
+        assert run_check(compare_dir).returncode == 1
+
+
+class TestRule4FalsePositivesFromRealReports:
+    def test_the_papers_own_overall_scores_are_not_a_score_for_the_paper(self, compare_dir):
+        line = "- 「快照比場景圖更能保留空間關係」主要依靠單一例子，以及整體分數（Table 1–3）。"
+        make_run(compare_dir, "haiku-1", GOOD_REPORT.replace("- 書目：範例", line, 1))
+        assert run_check(compare_dir).returncode == 0
+
+    @pytest.mark.parametrize("line", ["- 整體分數：8", "- 綜合分數 85", "- 品質評分良好", "- 整體分數：高", "- 綜合分數為良好", "- 整體評分高"])
+    def test_a_score_given_to_the_paper_still_fails(self, compare_dir, line):
+        make_run(compare_dir, "haiku-1", GOOD_REPORT.replace("- 書目：範例", line, 1))
+        assert run_check(compare_dir).returncode == 1
