@@ -4,7 +4,7 @@
 
 **Blocked by:** 02
 
-**Status:** done
+**Status:** superseded (closed)
 
 - [ ] 兩篇都以 `test-papers/` 底下的路徑（例如 `test-papers/output/`）作為 `--output-dir`，產出物不進 git
 - [ ] 對話語言為中文，兩份筆記都是繁中，術語第一次出現時寫成「譯名（English）」
@@ -60,3 +60,7 @@
 - 發現 3 → 已加入對應表：Research Methodology → 方法、Threats to Validity → 限制（不加註）。
 - 參考列（human/oracle）不排除，照規則 6 處理。
 - 發現 4、5 本次未處理；發現 6–9 屬擷取程式，留待另開 spec。
+
+### 關閉（superseded）
+
+這張 ticket 驗證的是舊流程（`extract.py`）。2026-11-11 的驗收表已記錄當時的結果，發現的問題交給 `pdf-extraction-redesign` 處理；新流程已在 `.scratch/pdf-extraction-redesign/issues/05-manual-e2e-on-test-papers.md` 用 `cs.pdf` 與 `survey.pdf` 重新跑過一次。上面未勾選的項目不再另外核對。

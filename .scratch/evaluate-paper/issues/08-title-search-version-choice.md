@@ -4,13 +4,13 @@
 
 **Blocked by:** none
 
-**Status:** done (uncommitted)
+**Status:** done
 
 - [x] SKILL.md 步驟 2 說明：候選含預印本與正式版時，列出各自的年份與 DOI，請使用者選；不由 AI 自行決定
 - [x] 說明選定後如何對照所讀 PDF 的版本（例如 PDF 標示 "Manuscript submitted"、預印本字樣、頁數）與所選 DOI 的版本，並寫在報告的「所讀版本」與「仍需確認」
 - [x] 預印本與正式版指標分開查、分開寫，不合併
 - [x] 全 repo 的 skill 規格測試通過
-- [ ] 用 `test-papers/survey.pdf`（有預印本與正式版兩筆）重跑一次，觀察記錄在本 ticket 的 Comments
+- [x] 用 `test-papers/survey.pdf`（有預印本與正式版兩筆）重跑一次，觀察記錄在本 ticket 的 Comments
 
 ## Comments
 
