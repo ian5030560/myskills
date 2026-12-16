@@ -97,7 +97,7 @@ The script queries OpenAlex and Crossref without a key. If your environment has 
 
 ### Output
 
-The report is written to a temporary folder and shown in the conversation. It is copied to `<output-dir>/<pdf-stem>/appraisal.md` only when you agree (or when you asked to save up front). Metrics fetched on the same day are reused.
+The report is written to a temporary folder and shown in the conversation. It is copied to `<output-dir>/<pdf-stem>/appraisal.md` only when you agree (or when you asked to save up front).
 
 ### Requirements
 

@@ -66,8 +66,8 @@ Status: ready-for-agent
 37. As a 研究生, I want 報告最後一行告訴我暫存檔位置並詢問是否存檔, so that 我能決定要不要留下
 38. As a 研究生, I want 同意存檔時直接複製暫存檔, so that 正式檔和我剛讀的內容完全一致
 39. As a 研究生, I want 一開始就要求存檔或指定輸出位置時判讀完直接存, so that 批次判讀很多篇時不用逐篇回答
-40. As a 研究生, I want 同一篇論文同一天重跑時沿用指標快取, so that 不浪費 OpenAlex 的免費額度
-41. As a 研究生, I want 快取的報告記錄原本的查詢日期, so that 日期不會誤導
+40. ~~As a 研究生, I want 同一篇論文同一天重跑時沿用指標快取, so that 不浪費 OpenAlex 的免費額度~~（2026-12-16 取消）
+41. ~~As a 研究生, I want 快取的報告記錄原本的查詢日期, so that 日期不會誤導~~（2026-12-16 取消，隨 40）
 42. As a 研究生, I want 判讀報告和 write-paper-notes 互相獨立, so that 我可以只用其中一個
 43. As a 研究生, I want README 建議先判讀再寫筆記, so that 我不會花時間為不能用的論文寫筆記
 44. As a 研究生, I want README 用一段話說明可以自行設定 MCP 取得更多指標, so that 我知道這是選配
@@ -113,7 +113,7 @@ Status: ready-for-agent
 - 先寫到暫存區：`<暫存區>/evaluate-paper/<pdf-stem>/appraisal.md`。環境有提供本次對話專用暫存資料夾就用它，沒有則用系統暫存資料夾；同名直接覆蓋，skill 不負責清理。
 - 對暫存檔做自我檢查（對照 `references/` 的規則，修到全部通過）後，在對話中完整顯示。
 - 報告最後一行列出暫存檔路徑，並詢問是否存到 `<output-dir>/<pdf-stem>/appraisal.md`；同意就複製檔案，不重新產生。使用者一開始就要求存檔或指定輸出位置時，判讀完直接複製。
-- 指標快取：AI 把腳本的輸出存成同一暫存資料夾的 `metrics.json`；同一篇論文同一天重跑時沿用，報告記錄原始查詢日期。
+- 指標存檔：腳本輸出存成同一暫存資料夾的 `metrics.json`。~~同一篇論文同一天重跑時沿用，報告記錄原始查詢日期。~~（沿用部分 2026-12-16 取消）
 
 **外部指標腳本**
 - 命令列介面：`--doi <doi>` 或 `--title <title>`，二選一；JSON 輸出到標準輸出；`--api-base` 可覆寫 API 位址，供測試指向本機假伺服器。只使用標準函式庫。
