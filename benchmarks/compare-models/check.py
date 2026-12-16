@@ -97,7 +97,7 @@ def print_consistency(labels_by_run):
 
 
 def find_runs(root):
-    """A run is a sub-folder holding an appraisal.md or a run.json (a failed run has only the latter)."""
+    """A run is a sub-folder with an appraisal.md or a run.json (a failed run has only run.json)."""
     return sorted(d for d in root.iterdir()
                   if d.is_dir() and ((d / "appraisal.md").exists() or (d / "run.json").exists()))
 

@@ -466,7 +466,8 @@ def main(argv=None):
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(text + "\n", encoding="utf-8")
         except OSError as error:
-            print(f"error: cannot write {args.output!r}: {error.strerror or error}", file=sys.stderr)
+            reason = error.strerror or error
+            print(f"error: cannot write {args.output!r}: {reason}", file=sys.stderr)
             return 2
         print(f"wrote {target}")
     else:
