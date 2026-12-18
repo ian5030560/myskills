@@ -23,9 +23,11 @@ The report is one Markdown file, `appraisal.md`. Check it against every rule bel
 
 Translate every heading into the report language.
 
+**Short report (stopped at the first gate).** When step 2 found the paper clearly unrelated, the layout is the title, the quoted question, the conclusion with its "still to confirm" list, and the article ID card; there is no external assessment or content judgement section. The reason is based on the title and abstract and says so instead of naming content-judgement items. Rules 1 to 5, 9 to 11, 13, 14 and 16 still apply; rules 6, 7, 8, 12 and 15 apply only to sections the report has.
+
 ## Rules
 
-1. **Conclusion first.** The first section after the title is the conclusion: one usage label (主報告 / 背景 / 比較 / 暫不使用 in the report language) plus one or two sentences of reason. The reason names the content-judgement items that decided the label (for example "item 2 and item 3") and does not contradict them: 主報告 needs items 2 and 4 ok and no concern in items 3 or 5 that undermines the results inside the research question (design limits that leave them standing go under 仍需確認), and when two labels both fit the report names the more cautious one and says why the other did not apply.
+1. **Conclusion first.** The first section after the title is the conclusion: one usage label (主報告 / 背景 / 比較 / 暫不使用 in the report language) plus one or two sentences of reason. The reason names the content-judgement items that decided the label (for example "item 2 and item 3") and does not contradict them: 主報告 needs items 2 and 4 ok and no concern in items 3 or 5 that undermines the results inside the research question (design limits that leave them standing go under 仍需確認), and when two labels both fit the report names the more cautious one and says why the other did not apply. A paper unrelated to the question (item 2 not even adjacent, or stopped at the first gate) is 暫不使用, and the reason says where it differs from the question, not just that it is unrelated.
 2. **Retraction leads.** If any source reported a retraction, the label is 暫不使用 and the first sentence of the reason says so.
 3. **Relative to the question.** The research question is quoted under the title, and the reason refers to it.
 4. **No scores.** No numbers, grades, stars, rankings or percentages stand in for a judgement. Raw metric values from the metrics script may appear, labelled as clues.

@@ -16,7 +16,7 @@ Only PDF is supported. If the user has another format, ask them to save it as PD
 
 - **Report language:** the language the user is talking to you in. If you can't tell (e.g. they only gave a file path), ask first.
 - **Research question:** use the one the user gave. If they gave none, infer *the user's* research question (not the paper's own) from the conversation, state it, and wait for the user to confirm or correct it before going on. Every later judgement is relative to it.
-- **Save request:** if the user asked up front to save the report or named an output location, note it for step 6.
+- **Save request:** if the user asked up front to save the report or named an output location, note it for step 7.
 - **Work folder:** `<temp>/evaluate-paper/<pdf-stem>/`. `<temp>` is the conversation's dedicated scratch folder if the environment provides one, otherwise the system temp folder. Create it if missing.
 
 ### 1. Article ID card
@@ -26,9 +26,16 @@ Record, from the paper itself: bibliographic details and DOI, publication venue,
 - Decide the article type from what the paper does, not from its label or page count: original research, review (general, systematic, meta-analysis), short report, or commentary. A "Brief Report" can carry new data; an editorial or commentary gives views, not results.
 - Note what each kind of source needs confirming: a conference paper is a full paper, a short paper, or only an abstract; a thesis went through a degree review, which differs from journal review; a preprint needs its version date and whether a formal version exists.
 - A preprint, a manuscript, or any version without evidence of peer review is labelled as such in the card. Do not judge the quality of the review itself.
-- If the paper states no DOI, say so; step 2 then uses a title search.
+- If the paper states no DOI, say so; step 3 then uses a title search.
 
-### 2. External assessment
+### 2. First gate: title and abstract
+
+Before the full appraisal, read only the title and abstract and ask whether the study subjects, topic and results are close to the user's research question. This is the first of two screening gates; steps 3 to 5 are the second.
+
+- **Clearly unrelated** (not even adjacent to the question; sharing a technology or a word is not enough): stop here and write the short report described in `references/report-format.md` instead of the full one: label 暫不使用, and a reason that says where the paper differs from the question (its subjects, topic or results against the question's), never just "unrelated". Its "仍需確認" list says the external assessment and content judgement were not done, writes "未取得" for the metrics and the retraction check, and says the user can ask for the full appraisal if the paper matters in a way the abstract does not show. Then go to step 6.
+- **Related, adjacent, or not enough information** in the title and abstract: go on to step 3. Do not judge quality here.
+
+### 3. External assessment
 
 **Checklist by study design.** Choose and fill in the standard checklist following `references/checklist-selection.md`. The checklist files are `references/casp-rct.md`, `references/casp-cohort.md`, `references/casp-qualitative.md`, `references/casp-systematic-review.md` (CASP, CC BY-NC-SA 4.0), `references/amstar2.md` (systematic reviews of healthcare interventions) and `references/mmat.md` (other empirical and mixed methods studies). Open only the one you need. Every question gets an answer and the paper's location; answers are never added up into a score. If no checklist fits the design, the report says so and only the content judgement is done; do not improvise questions.
 
@@ -67,15 +74,15 @@ Every metric in the report carries its source, its identifier (the DOI or journa
 
 Rules: label every number from such a tool "來源：MCP〈server name〉" (source: MCP server name); always record year and subject category with a JIF or CiteScore, together with the rank or quartile (JIF) or percentile (CiteScore) when the tool gives one, and never put a JIF beside a CiteScore as if they were one scale (different data sources and time windows). If either is missing say "缺年份或分類，無法跨期刊比較" (year or category missing; cannot compare across journals). When an MCP result replaces a script result (quota exhausted), give its identifier and query date like any other metric, and keep it separate from the other source's numbers. Do not install or configure tools, do not recommend any, never ask the user for a key or an email address, and never call an endpoint that registers or requests a key. With no matching tool, write "未取得" (not obtained), say what kind of capability would supply it, and point to where the user can look it up themselves (Clarivate Journal Citation Reports for JIF, Scopus for CiteScore).
 
-### 3. Content judgement
+### 4. Content judgement
 
 Read the paper and apply every rule in `references/content-judgement.md`. Each judgement cites the paper's location (section, page, table or figure). When the paper does not give enough information, write that; do not guess. If you did not read the whole paper (pages or appendices skipped), list what you left unread under "仍需確認".
 
-### 4. Conclusion
+### 5. Conclusion
 
 Give the usage label relative to the user's research question. Decide it from the content judgement (and the checklist), not by feel and never by counting outcomes. Go down this list and stop at the first label that fits:
 
-1. **暫不使用 (not for now)**: a source reported a retraction, or an open problem you cannot resolve here would change how the paper may be used (for example content judgement item 1 found that the title, DOI or version cannot be matched). Do not use it until that is resolved.
+1. **暫不使用 (not for now)**: a source reported a retraction; or an open problem you cannot resolve here would change how the paper may be used (for example content judgement item 1 found that the title, DOI or version cannot be matched), and it should not be used until that is resolved; or item 2 found the paper unrelated to the question, not even adjacent (the first gate missed it), and the reason says where it differs.
 2. **背景 (background)**: it frames the topic (definitions, motivation, an overview) but its own findings cannot be cited as evidence for the user's question: item 2 is only adjacent to the question, or a concern in items 3, 4 or 5 means its specific results should not be relied on.
 3. **比較 (comparison)**: it answers the question for one part or one setting, and its results hold within that scope, so it can stand as one case beside other work. Item 2 may be a concern about scope or setting; items 3, 4 and 5 may have concerns that limit how far the results go, but none that undermines them inside that scope. The report says which scope the results hold in.
 4. **主報告 (main report)**: it directly measures what the research question asks, as written, and is worth reading in full first: item 2 is ok (it answers the whole question, not one part or one setting), item 4 is ok (the measure is the one the question asks about, not a stand-in), and no concern in items 3 or 5 undermines its results inside the question. Design limits that leave the results standing (an imbalance, a secondary outcome, self-report, a single site) do not block it: list them under "仍需確認" for the user to check.
@@ -86,11 +93,11 @@ If two labels both seem to fit, take the more cautious one (the order above, 暫
 
 Write the labels in the report's language. Add the reason in one or two sentences and a list of "仍需確認" (still to confirm): the things the user must check themselves, including every metric not obtained.
 
-### 5. Write and self-check
+### 6. Write and self-check
 
 Write the report to `<work folder>/appraisal.md`, replacing any earlier file of the same name, following every rule in `references/report-format.md`. Check the file against those rules and against `references/content-judgement.md`. Fix each failure, then check again until every rule passes.
 
-### 6. Show and save
+### 7. Show and save
 
 Show the full report in the conversation. Its last line gives the work-folder path of `appraisal.md` and asks whether to save it to `<output-dir>/<pdf-stem>/appraisal.md` (`<output-dir>` defaults to the current directory). If the user agrees, copy the file; do not regenerate it. If the user asked up front to save, or named an output location, copy it right after showing the report and say where it went. The work folder is not cleaned up.
 
