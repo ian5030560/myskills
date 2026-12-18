@@ -42,9 +42,15 @@ for model in "${model_list[@]}"; do
     echo "=== $model run $n ==="
     start=$(date +%s)
     status=0
+    # Models sometimes dump a long PDF's text with their own script and search it; SKILL.md
+    # allows that, so the simple commands they use for it are allowed too. Bash(python:*)
+    # already lets them run any code, so these add no new reach.
     claude -p "$prompt" --model "$model" --output-format json \
       --permission-mode acceptEdits \
       --allowedTools "Read" "Write" "Edit" "Glob" "Grep" "Bash(python:*)" "Bash(cd:*)" "PowerShell(python:*)" \
+        "Bash(mkdir:*)" "Bash(cp:*)" "Bash(cat:*)" "Bash(ls:*)" "Bash(grep:*)" "Bash(sed:*)" \
+        "Bash(head:*)" "Bash(tail:*)" "Bash(wc:*)" "Bash(which:*)" \
+        "PowerShell(New-Item:*)" "PowerShell(Get-Command:*)" \
       --max-turns 60 < /dev/null > "$dir/run.json" || status=$?
     echo "$(( $(date +%s) - start )) 秒，結束碼 $status" | tee "$dir/time.txt"
   done
