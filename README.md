@@ -1,10 +1,6 @@
 # myskills
 
-Personal Agent Skills collection. Each skill installs on its own:
-
-```bash
-npx skills add ian5030560/myskills --skill <name>
-```
+Personal Agent Skills collection.
 
 | Skill | What it does |
 |-------|--------------|
@@ -12,9 +8,25 @@ npx skills add ian5030560/myskills --skill <name>
 | [`write-paper-notes`](#write-paper-notes) | Turn a PDF paper into structured study notes |
 | [`evaluate-paper`](#evaluate-paper) | Appraise a PDF paper against your research question and say how to use it |
 
+## Installation
+
+Each skill installs on its own with the skills CLI:
+
+```bash
+npx skills add ian5030560/myskills --skill <name>
+```
+
+Each skill also needs the following on the machine where your AI runs it:
+
+| Skill | Python packages | Other software | Network | Your AI must be able to |
+|-------|-----------------|----------------|---------|-------------------------|
+| `pdf` | `pip install PyMuPDF` | Tesseract, only for OCR (per-OS install commands are in [`pdf/SKILL.md`](pdf/SKILL.md)) | No | Run Python scripts |
+| `write-paper-notes` | `pip install PyMuPDF` | — | No | Run Python scripts and read images |
+| `evaluate-paper` | None (Python 3 standard library) | — | Yes (OpenAlex, Crossref) | Run Python scripts and read PDFs |
+
 ## pdf
 
-Complete PDF toolkit with 5 Python scripts powered by PyMuPDF:
+Five Python scripts powered by PyMuPDF:
 
 | Tool | Purpose |
 |------|---------|
@@ -24,105 +36,75 @@ Complete PDF toolkit with 5 Python scripts powered by PyMuPDF:
 | `pdf_manager.py` | Merge, split, rotate pages, manage metadata |
 | `pdf_security.py` | AES-256 encrypt/decrypt PDFs |
 
-### Requirements
+**How to use:** ask your AI for the task (for example "extract the tables from this PDF" or "merge these two PDFs") and give it the file paths.
 
-- `pip install PyMuPDF`
-- Tesseract, only for OCR in `pdf_images_extractor.py` (per-OS install commands are in [`pdf/SKILL.md`](pdf/SKILL.md))
-
-### Installation
-
-```bash
-npx skills add ian5030560/myskills --skill pdf
-```
+**Output:** files in the output folder you name, or the current folder.
 
 ## write-paper-notes
 
-Turn PDF academic papers into study notes with a fixed skeleton. Ask your AI to write notes for a paper and give it the PDF path.
+Turn a PDF academic paper into study notes with a fixed skeleton.
 
-### Features
+**How to use:** ask your AI to write notes for a paper and give it the PDF path. DOCX and other formats must be saved as PDF first. Notes are written in the language you use with the AI.
 
-- **PDF only** — DOCX and other formats must be saved as PDF first
-- **Text extraction** — Plain text in reading order via PyMuPDF: two-column aware, running headers/footers and sidebar text removed, split paragraphs rejoined; no OCR
-- **Page images** — Every page rendered with a faint coordinate grid; the AI reads figures, tables and scanned pages from them
-- **Figure crops** — The AI draws a generous box; the script trims captions, body text and headers off the edges and re-renders the figure at 200 dpi
-- **Tables as Markdown** — Tables are rebuilt from the page images, not cropped as pictures
-- **Fixed skeleton** — Every paper gets the same sections: Introduction (background, motivation, research questions, contributions), Related Work, Method, Results, Conclusion (findings, limitations, future work); method and results follow the paper's own subsections
-- **No fabrication** — Only content found in the paper; empty sections are omitted
-- **Your language** — Notes are written in the language you use with the AI
-- **Single style guide** — One rule list used for both writing and self-checking
+**How it works:**
 
-### Pipeline (4 Steps)
+1. **Extract** — `scripts/extract_text.py` writes the text in reading order (two-column aware, running headers and footers removed, split words rejoined; no OCR); `scripts/render_pages.py` renders every page as an image with a faint coordinate grid
+2. **Write** — the AI reads the text and page images, crops figures with `scripts/crop_figure.py` (it draws a generous box; the script trims captions, body text and headers off the edges and re-renders the figure at 200 dpi), rebuilds tables as Markdown, and writes the notes
+3. **Self-check** — the AI checks the notes against the style guide and fixes them until every rule passes
+4. **Clean up** — the extracted text and page images are deleted
 
-1. **Extract** — `scripts/extract_text.py` writes `text.md`; `scripts/render_pages.py` writes gridded page images to `pages/`
-2. **Write** — AI reads the text and page images, crops figures with `scripts/crop_figure.py`, rebuilds tables as Markdown, and saves `notes.md`
-3. **Self-check** — AI checks `notes.md` against the style guide and fixes issues until all rules pass
-4. **Clean up** — `text.md` and `pages/` are deleted
+Every paper gets the same sections (Introduction, Related Work, Method, Results, Conclusion), and only content found in the paper is written.
 
-Output, in `<output-dir>/<pdf-stem>/`:
+**Output**, in `<output-dir>/<pdf-stem>/`:
 
 ```
 notes.md
 images/      # cropped figures linked from notes.md
 ```
 
-### Requirements
-
-- `pip install PyMuPDF`
-- An AI that can read images (it reads page images and checks its own crops)
-
-### Installation
-
-```bash
-npx skills add ian5030560/myskills --skill write-paper-notes
-```
-
 ## evaluate-paper
 
-Appraise one PDF paper against your research question before you rely on it. Give the AI the PDF path and your research question. The report gives a **usage label** (main report, background, comparison, or not for now) with reasons. It never gives a score or a grade.
+Appraise one PDF paper against your research question before you rely on it. The report gives a **usage label** (main report, background, comparison, or not for now) with reasons. It never gives a score or a grade.
 
-Suggested order: appraise first with `evaluate-paper`, then write notes with `write-paper-notes` for the papers worth keeping.
+**How to use:** give your AI the PDF path and your research question. If you give no question, the AI proposes one from the conversation and waits for you to confirm it. Suggested order: appraise first with `evaluate-paper`, then write notes with `write-paper-notes` for the papers worth keeping.
 
-### What it does
+**How it works:**
 
 1. **Article ID card** — bibliographic details, DOI, venue, article type, version read, review status
-2. **External assessment** — a standard checklist chosen by study design (CASP, AMSTAR 2 or MMAT; none if no checklist fits), plus article and journal metrics from OpenAlex and Crossref and a retraction check
-3. **Content judgement** — source and version, whether the content answers your question, whether the evidence supports the claims, measurement, and scope of inference
-4. **Conclusion** — the usage label first, then what you still need to confirm yourself
+2. **First gate** — the AI reads only the title and abstract. A paper clearly unrelated to your question stops here with a short report: label "not for now" and where the paper differs from your question. Related, adjacent or unclear papers go on.
+3. **External assessment** — a standard checklist chosen by study design (CASP, AMSTAR 2 or MMAT; none if no checklist fits), plus article and journal metrics from OpenAlex and Crossref and a retraction check
+4. **Content judgement** — source and version, whether the content answers your question, whether the evidence supports the claims, measurement, and scope of inference
+5. **Conclusion** — the usage label first, then what you still need to confirm yourself
 
-Only a retraction can change the label on its own; citation counts and journal numbers are side clues.
+Among the metrics, only a retraction can change the label; citation counts and journal numbers are side clues.
 
-### Metrics and MCP (optional)
+**Metrics:** OpenAlex and Crossref need no key. If you already have an MCP tool for JIF or CiteScore, the AI uses it; otherwise those numbers are marked "not obtained". The skill never asks for a key or an email address.
 
-The script queries OpenAlex and Crossref without a key. If your environment has MCP tools for OpenAlex, Scopus or Journal Citation Reports, the AI can use them to fill in more (for example JIF or CiteScore) and label those numbers with their source. Without them the appraisal is still complete: missing numbers are marked "not obtained" with where to look them up. The skill does not install, configure or recommend any MCP, and never asks for a key or an email address.
-
-### Output
-
-The report is written to a temporary folder and shown in the conversation. It is copied to `<output-dir>/<pdf-stem>/appraisal.md` only when you agree (or when you asked to save up front).
-
-### Requirements
-
-- Python 3 (standard library only) and network access
-- An AI that can read the PDF
-
-### Installation
-
-```bash
-npx skills add ian5030560/myskills --skill evaluate-paper
-```
+**Output:** the report is written to a temporary folder and shown in the conversation. It is copied to `<output-dir>/<pdf-stem>/appraisal.md` only when you agree (or when you asked to save up front).
 
 ## Development
 
 ```bash
-pip install PyMuPDF Pillow PyYAML pytest
-pytest tests/pdf/
-pytest tests/write_paper_notes/
-pytest tests/evaluate_paper/
-pytest tests/test_skill_files.py
+pip install PyMuPDF Pillow PyYAML pytest pylint
 ```
 
-All test PDFs are generated at runtime; no fixture files are stored in the repo. Shortcuts for the skills CLI:
+Run both from the repo root.
+
+Test:
 
 ```bash
-make install skill=<name>
-make uninstall skill=<name>
+pytest tests/
 ```
+
+Lint (each folder separately):
+
+```bash
+for d in pdf/scripts write-paper-notes/scripts evaluate-paper/scripts benchmarks/olmocr benchmarks/compare-models; do pylint $d/*.py --rcfile=.pylintrc; done
+```
+
+Manual development tools (not skills, not run by pytest):
+
+- [`benchmarks/olmocr/`](benchmarks/olmocr/README.md) — scores `write-paper-notes`' text extraction on part of olmOCR-Bench and compares it with a committed baseline
+- [`benchmarks/compare-models/`](benchmarks/compare-models/rubric.md) — runs `evaluate-paper` on several Claude models through `claude -p` and compares the reports; `check.py` checks them mechanically and `rubric.md` is the manual rubric
+
+Design notes: domain terms are in [`GLOSSARY.md`](GLOSSARY.md) and design decisions in [`docs/adr/`](docs/adr/).
