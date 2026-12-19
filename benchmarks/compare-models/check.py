@@ -48,58 +48,56 @@ def first_h2(text):
     return match.group(1) if match else ""
 
 
-def jif_misnamed(text):
-    """2yr_mean_citedness must not be called plain JIF on the same line (rule 8).
-
-    A line passes when at least one JIF on it is qualified (JIF 類、JIF 式、類 JIF、JIF-style)
-    or follows a denial (不是 Clarivate 的 JIF、不可與 JIF 比較). Reports often name the real JIF
-    plainly on the same line ("JIF 未取得，citedness 是 JIF 式數字，不是 JIF").
-    """
-    for line in text.splitlines():
-        if "2yr_mean_citedness" not in line:
-            continue
-        mentions = list(re.finditer(r"(?<![\w-])JIF(?![-\w])", line))
-        if mentions and not any(_jif_qualified(line, m) for m in mentions):
-            return True
-    return False
-
-
-DENIAL_WINDOW = 30  # characters before a JIF where "不是 Clarivate 的 JIF" counts as a denial
-QUALIFIER_WINDOW = 8  # characters after a JIF where a qualifier such as " 類數字" is looked for
-
-
-def _jif_qualified(line, match):
-    """True when this JIF is qualified (JIF 類/型/式, 類 JIF) or follows a denial (不是、不可)."""
-    before = line[max(0, match.start() - DENIAL_WINDOW):match.start()]
-    after = line[match.end():match.end() + QUALIFIER_WINDOW]
-    return bool(re.match(r" ?[類型式]", after) or re.search(r"類 ?$|不是|不可|不能", before))
-
-
-# Rule 4: a score or star rating given to the paper. "綜合分析" is not a score, and neither is
-# "整體分數（Table 1–3）", which cites the paper's own results.
-SCORE_PATTERN = (
-    r"總分|[★☆]{2}|\d+\s*/\s*\d+\s*分"
-    r"|(整體|綜合|品質|總體)(評)?分(?![析類別布層組歧配])(?!數?[（(])"
-)
-
-
 def check_report(text):
-    """Return a list of (ok, message) pairs, one per mechanical rule."""
+    """Return a list of (ok, message) pairs, one per rule that a plain text search can decide.
+
+    Rule 4 (no scores) and the JIF wording of rule 8 are left to the skill's own self-check and
+    the manual rubric: matching Chinese phrasing with regular expressions kept giving false alarms.
+    """
     has_mcp = "來源：MCP" in text
     return [
         ("結論" in first_h2(text), "規則 1：第一個 ## 區段是結論"),
-        (not re.search(SCORE_PATTERN, text),
-         "規則 4：沒有分數或星等"),
         ("仍需確認" in text, "規則 5：有「仍需確認」"),
-        (not re.search(r"(?i)not retracted|沒有被撤稿|未被撤稿", text)
-         and not jif_misnamed(text),
-         "規則 8：指標用語（撤稿、JIF）"),
+        (not re.search(r"(?i)not retracted|沒有被撤稿|未被撤稿", text),
+         "規則 8：撤稿用語（不寫「未被撤稿」）"),
         (has_mcp or "未取得" in text, "規則 9：缺的指標寫「未取得」"),
         (not re.search(r"(?m)^\| *#", text), "規則 12：沒有檢查表表格"),
         (not re.search(r"[\w.-]+@[\w-]+\.[\w.]+", text)
          and not re.search(r"(?i)mailto\s*[:=]\s*\S|api[_-]?key\s*[:=]\s*\S{8,}", text),
          "規則 16：沒有 email 或金鑰"),
     ]
+
+
+def stopped_at_first_gate(label, text):
+    """A short report (unrelated paper): 暫不使用 whose reason says it stopped at the first gate."""
+    return label == "暫不使用" and "第一關" in text
+
+
+def check_metrics(run_dir):
+    """Return (state, message): state is ok, warn, fail or skip. metrics.json is the evidence."""
+    path = run_dir / "metrics.json"
+    if not path.exists():
+        return "fail", "沒有 metrics.json（沒有取得指標與撤稿結果）"
+    try:
+        retraction = json.loads(path.read_text(encoding="utf-8-sig"))["retraction"]
+        status = retraction["status"]
+    except (ValueError, OSError, KeyError, TypeError) as error:
+        return "fail", f"metrics.json 無法讀取或缺少撤稿結果：{error!r}"
+    if status == "unknown":
+        failed = "、".join(retraction.get("failed_sources", [])) or "不明"
+        return "warn", f"撤稿狀態 unknown，查詢失敗的來源：{failed}"
+    return "ok", f"撤稿狀態 {status}"
+
+
+def print_metrics_result(run_dir, label, text):
+    """Print the metrics line; return True when it counts as a failure."""
+    if stopped_at_first_gate(label, text):
+        print("  ➖ 指標與撤稿：報告停在第一關，不檢查")
+        return False
+    state, message = check_metrics(run_dir)
+    mark = {"ok": "✔", "warn": "⚠", "fail": "✘"}[state]
+    print(f"  {mark} 指標與撤稿：{message}")
+    return state == "fail"
 
 
 def model_of(run_name):
@@ -140,6 +138,7 @@ def check_run(run_dir):
     for ok, message in [(label is not None, "規則 1：有用途標記")] + check_report(text):
         print(f"  {'✔' if ok else '✘'} {message}")
         failed = failed or not ok
+    failed = print_metrics_result(run_dir, label, text) or failed
     return label, failed
 
 

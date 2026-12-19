@@ -30,13 +30,20 @@ GOOD_REPORT = """# 範例論文 — 判讀報告
 """
 
 
-def make_run(root, name, report=GOOD_REPORT, run_json=None):
+GOOD_METRICS = {"retraction": {"status": "no_record_found", "failed_sources": [], "complete": True}}
+
+
+def make_run(root, name, report=GOOD_REPORT, run_json=None, metrics=GOOD_METRICS):
+    """metrics: a dict written as metrics.json, a str written verbatim, or None for no file."""
     run_dir = Path(root) / name
     run_dir.mkdir(parents=True, exist_ok=True)
     if report is not None:
         (run_dir / "appraisal.md").write_text(report, encoding="utf-8")
     if run_json is not None:
         (run_dir / "run.json").write_text(json.dumps(run_json), encoding="utf-8")
+    if metrics is not None:
+        text = metrics if isinstance(metrics, str) else json.dumps(metrics)
+        (run_dir / "metrics.json").write_text(text, encoding="utf-8")
     return run_dir
 
 
