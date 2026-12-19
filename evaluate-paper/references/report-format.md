@@ -38,16 +38,16 @@ Translate every heading into the report language.
 9. **Failures are named.** Each failed or skipped source is listed with its reason. A missing value is "not obtained", never blank, and the report says what kind of capability would supply it.
 10. **Sources of tool data.** Numbers from an MCP tool carry "來源：MCP〈server name〉" (translated into the report language), plus identifier and query date. When no MCP tool matched, the report says "未取得" for each missing value (quota-exhausted OpenAlex data, JIF, CiteScore), names the kind of capability that would supply it, and points to Clarivate Journal Citation Reports (JIF) and Scopus (CiteScore) as places the user can look, without recommending any product or tool. These numbers never change the label.
 11. **Identity card only identifies.** It holds bibliographic details and DOI, venue, article type, version read, and review status, with no judgement. A preprint or unreviewed version is stated as such. When the PDF is not the version of the DOI whose metrics are reported (for example a submitted manuscript read against the published DOI), the card says so and the metrics section names which DOI the numbers belong to.
-12. **Checklist section.** The report names the checklist used and why it was chosen. Every question of that checklist appears, in the checklist's own order and sections, in the CASP style: a numbered line with a short restatement of the question, and under it one indented line that starts with the answer in bold, then the paper's location and the basis. Do not use a table. Example:
+12. **Checklist section.** The report names the checklist used and why it was chosen. Every question of that checklist appears, in the checklist's own order and sections: a numbered line with a short restatement of the question, and under it one indented line that starts with the answer in bold, then the paper's location and the basis. Do not use a table. Example:
 
     ```
-    3. 是否納入所有重要研究？
-       - **無法判斷。** 方法 3.2：六個資料庫與雙向滾雪球，但起始年份前後不一致。
-    10. 好處是否值得代價？
-        - **不適用：** 沒有介入，沒有好處與代價可比較（摘要）。
+    2.3 結果資料是否完整？
+        - **否。** 圖 1：實驗組退出 18%，對照組 6%，只分析完成者。
+    2.4 結果評估者是否不知道分組？
+        - **無法判斷。** 方法 2.4 沒說評分者是否知道組別。
     ```
 
-    Answers use the checklist's own options, with "can't tell" written in the report language, or "不適用：reason" (translated) as the checklist selection rules describe; none is left blank. The section ends with what the checklist asks for: the appraisal summary (CASP, with Positive, Negative and Unknowns), the overall confidence level with its critical flaws (AMSTAR 2), or the per-criterion answers (MMAT). No total, count or grade, and not-applicable answers are not counted either. If no checklist fits, the section says so and gives the reason; it does not invent questions.
+    Answers use the checklist's own options, with "can't tell" written in the report language, or "不適用：reason" (translated) as the checklist selection rules describe; none is left blank. The section ends with what the checklist asks for: the overall confidence level with its critical flaws (AMSTAR 2), or the per-criterion answers (MMAT). No total, count or grade, and not-applicable answers are not counted either. If no checklist fits, the section says so and gives the reason; it does not invent questions.
 13. **Language.** The whole report, including headings, is in the report language.
 14. **Last line.** When shown in the conversation, the last line gives the work-folder path of `appraisal.md` and asks whether to save it to `<output-dir>/<pdf-stem>/appraisal.md`. When the user asked up front to save, the last line gives the saved path instead.
 15. **Corrections and updates.** Correction or update records in the metrics output (`updates`) are named in the report, with the content-judgement item on source and version. If there are none, the report says none were found by the sources queried.

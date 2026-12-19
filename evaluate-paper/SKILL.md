@@ -3,7 +3,7 @@ name: evaluate-paper
 description: "Appraise one academic paper (PDF) against the user's research question: identify the article, check external metrics and retraction status, judge the content, and give a usage label (main report, background, comparison, or not for now) with reasons. No scores. Use before relying on a paper or before writing notes on it."
 compatibility: "Needs network access for OpenAlex and Crossref (no API key needed). Python 3 standard library only. If the environment has MCP tools for OpenAlex lookups or journal metrics (JIF, CiteScore), more metrics can be filled in; without them the appraisal still completes."
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
 ---
 
 Appraise one PDF paper and write an appraisal report (`appraisal.md`). The report gives a **usage label** relative to the user's research question. It never gives a score or a grade. Run the steps in order.
@@ -37,7 +37,7 @@ Before the full appraisal, read only the title and abstract and ask whether the 
 
 ### 3. External assessment
 
-**Checklist by study design.** Choose and fill in the standard checklist following `references/checklist-selection.md`. The checklist files are `references/casp-rct.md`, `references/casp-cohort.md`, `references/casp-qualitative.md`, `references/casp-systematic-review.md` (CASP, CC BY-NC-SA 4.0), `references/amstar2.md` (systematic reviews of healthcare interventions) and `references/mmat.md` (other empirical and mixed methods studies). Open only the one you need. Every question gets an answer and the paper's location; answers are never added up into a score. If no checklist fits the design, the report says so and only the content judgement is done; do not improvise questions.
+**Checklist by study design.** Choose and fill in the standard checklist following `references/checklist-selection.md`. The checklist files are `references/amstar2.md` (systematic reviews of healthcare interventions) and `references/mmat.md` (empirical studies: trials, cohort and other quantitative designs, qualitative and mixed methods studies). Open only the one you need. Every question gets an answer and the paper's location; answers are never added up into a score. If no checklist fits the design, the report says so and only the content judgement is done; do not improvise questions.
 
 **External metrics.** Run the metrics script exactly as written below, as one plain command with nothing added or changed (no `cd` or PowerShell `Set-Location`, `&&`, `;`, `|`, `>`, `2>&1`, variables or environment prefixes; a permission check judges each part separately, so extra parts get the call blocked, and a command that changes directory always needs manual approval):
 

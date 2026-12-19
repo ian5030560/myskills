@@ -54,7 +54,7 @@ Appraise one PDF paper against your research question before you rely on it. The
 
 1. **Article ID card** — bibliographic details, DOI, venue, article type, version read, review status
 2. **First gate** — the AI reads only the title and abstract. A paper clearly unrelated to your question stops here with a short report: label "not for now" and where the paper differs from your question. Related, adjacent or unclear papers go on.
-3. **External assessment** — a standard checklist chosen by study design (CASP, AMSTAR 2 or MMAT; none if no checklist fits), plus article and journal metrics from OpenAlex and Crossref and a retraction check
+3. **External assessment** — a standard checklist chosen by study design (AMSTAR 2 or MMAT; none if no checklist fits), plus article and journal metrics from OpenAlex and Crossref and a retraction check
 4. **Content judgement** — source and version, whether the content answers your question, whether the evidence supports the claims, measurement, and scope of inference
 5. **Conclusion** — the usage label first, then what you still need to confirm yourself
 

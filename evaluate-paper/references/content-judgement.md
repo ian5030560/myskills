@@ -2,7 +2,7 @@
 
 Read the paper itself and judge each item below against the user's research question. These rules double as the self-check list: after writing, check the report against every rule and fix what fails.
 
-Whether the study design is rigorous is **not** judged here; the standard checklists of the external assessment cover that.
+Whether the study design is rigorous is **not** judged here; the standard checklist of the external assessment covers that when one fits the design.
 
 ## Rules
 
