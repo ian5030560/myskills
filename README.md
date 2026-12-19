@@ -4,7 +4,6 @@ Personal Agent Skills collection.
 
 | Skill | What it does |
 |-------|--------------|
-| [`pdf`](#pdf) | Extract, manipulate and secure PDFs |
 | [`write-paper-notes`](#write-paper-notes) | Turn a PDF paper into structured study notes |
 | [`evaluate-paper`](#evaluate-paper) | Appraise a PDF paper against your research question and say how to use it |
 
@@ -18,27 +17,10 @@ npx skills add ian5030560/myskills --skill <name>
 
 Each skill also needs the following on the machine where your AI runs it:
 
-| Skill | Python packages | Other software | Network | Your AI must be able to |
-|-------|-----------------|----------------|---------|-------------------------|
-| `pdf` | `pip install PyMuPDF` | Tesseract, only for OCR (per-OS install commands are in [`pdf/SKILL.md`](pdf/SKILL.md)) | No | Run Python scripts |
-| `write-paper-notes` | `pip install PyMuPDF` | — | No | Run Python scripts and read images |
-| `evaluate-paper` | None (Python 3 standard library) | — | Yes (OpenAlex, Crossref) | Run Python scripts and read PDFs |
-
-## pdf
-
-Five Python scripts powered by PyMuPDF:
-
-| Tool | Purpose |
-|------|---------|
-| `pdf_text_extractor.py` | Plain text extraction (no OCR) |
-| `pdf_images_extractor.py` | Image extraction with optional Tesseract OCR |
-| `pdf_table_extractor.py` | Table detection and Markdown conversion |
-| `pdf_manager.py` | Merge, split, rotate pages, manage metadata |
-| `pdf_security.py` | AES-256 encrypt/decrypt PDFs |
-
-**How to use:** ask your AI for the task (for example "extract the tables from this PDF" or "merge these two PDFs") and give it the file paths.
-
-**Output:** files in the output folder you name, or the current folder.
+| Skill | Python packages | Network | Your AI must be able to |
+|-------|-----------------|---------|-------------------------|
+| `write-paper-notes` | `pip install PyMuPDF` | No | Run Python scripts and read images |
+| `evaluate-paper` | None (Python 3 standard library) | Yes (OpenAlex, Crossref) | Run Python scripts and read PDFs |
 
 ## write-paper-notes
 
@@ -99,7 +81,7 @@ pytest tests/
 Lint (each folder separately):
 
 ```bash
-for d in pdf/scripts write-paper-notes/scripts evaluate-paper/scripts benchmarks/olmocr benchmarks/compare-models; do pylint $d/*.py --rcfile=.pylintrc; done
+for d in write-paper-notes/scripts evaluate-paper/scripts benchmarks/olmocr benchmarks/compare-models; do pylint $d/*.py --rcfile=.pylintrc; done
 ```
 
 Manual development tools (not skills, not run by pytest):

@@ -4,8 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository overview
 
-"myskills" is a personal collection of Agent Skills, distributed via `npx skills add ian5030560/myskills --skill <name>`. Three independent skills live here:
-- `pdf/` — five standalone PDF CLI tools (PyMuPDF/fitz + Tesseract OCR)
+"myskills" is a personal collection of Agent Skills, distributed via `npx skills add ian5030560/myskills --skill <name>`. Two independent skills live here:
 - `write-paper-notes/` — PDF → structured Markdown paper-notes pipeline
 - `evaluate-paper/` — PDF paper appraisal: identity card, external assessment, content judgement, usage label
 
@@ -18,11 +17,9 @@ Install dependencies:
 pip install PyMuPDF Pillow PyYAML
 ```
 PyYAML is only needed by `tests/test_skill_files.py` (frontmatter parsing).
-`pdf/` also requires the Tesseract system binary for OCR (per-OS install commands are in `pdf/SKILL.md`).
 
 Run tests:
 ```
-pytest tests/pdf/
 pytest tests/write_paper_notes/
 pytest tests/evaluate_paper/
 pytest tests/compare_models/
@@ -30,12 +27,11 @@ pytest tests/test_skill_files.py
 ```
 Run a single test with a pytest node id, e.g.:
 ```
-pytest tests/pdf/test_manager.py::TestMerge::test_merge_two_files -q
+pytest tests/write_paper_notes/test_extract_text.py::TestInput::test_missing_pdf_fails -q
 ```
 
 Lint:
 ```
-pylint pdf/scripts/*.py --rcfile=.pylintrc
 pylint write-paper-notes/scripts/*.py --rcfile=.pylintrc
 pylint evaluate-paper/scripts/*.py --rcfile=.pylintrc
 pylint benchmarks/olmocr/*.py --rcfile=.pylintrc
@@ -59,14 +55,6 @@ $env:PYTHONIOENCODING="utf-8"; python <script> ...
 Before every commit, show the user the planned commit arrangement and wait for their confirmation: how the changes are split into commits, which files go in each, and each commit message. Never commit without that confirmation, even if a commit was approved earlier.
 
 ## Architecture
-
-### `pdf/` skill
-Five independent CLI entrypoints in `pdf/scripts/`, each self-contained (no shared base class), all taking `--pdf` + `--output-dir` and calling PyMuPDF (`fitz`) directly:
-- `pdf_text_extractor.py` — plain text only, no OCR
-- `pdf_images_extractor.py` — image extraction + optional Tesseract OCR via `fitz.Pixmap.pdfocr_tobytes()`; `--no-ocr` to skip
-- `pdf_table_extractor.py` — `page.find_tables()` → Markdown tables
-- `pdf_manager.py` — subcommands `merge` / `split` / `rotate` / `metadata` (`insert_pdf`, `set_rotation`)
-- `pdf_security.py` — subcommands `encrypt` / `decrypt` (AES-256 via `doc.save(encryption=...)`)
 
 ### `write-paper-notes/` skill
 A 4-step pipeline documented in `write-paper-notes/SKILL.md`, PDF only (any other format is rejected with a "save as PDF first" message). Scripts extract the text and render page images; the invoking AI reads them, crops figures, and writes the notes, driven by the skeleton and section mapping in `SKILL.md` plus the single style guide `references/style-guide.md`. Domain terms (筆記, 固定區塊, 子章節, 風格指南, 頁面圖, 裁切圖) are defined in the root `GLOSSARY.md`; the design decision is `docs/adr/0001-pdf-only-ai-cropped-figures.md`.
@@ -101,8 +89,7 @@ A manual development tool (not a skill, not pytest) that scores `extract_text.py
 A manual development tool (not a skill) that runs `evaluate-paper` through `claude -p` on several models and compares the reports. `run.sh [--models opus,sonnet,haiku] [--runs N] [--pdf ...] [--question ...] [--out ...]` writes `<out>/<model>-<n>/{run.json,time.txt,appraisal.md,metrics.json}` (default `test-papers/output/compare`, gitignored); `check.py --dir <out>` checks the `report-format.md` rules that a plain text search can decide (1, 5, 8 retraction wording only, 9, 12, 16; rule 4 and the JIF wording of rule 8 were dropped because regular expressions on Chinese phrasing kept giving false alarms, and are left to the skill's self-check and `rubric.md`), prints cost, turns and time from `run.json`, the usage label of each run, whether `metrics.json` holds a retraction result (✘ when missing or unreadable, ⚠ when the status is `unknown` because every source failed, skipped for a short report that stopped at the first gate), and whether each model's labels agree across runs. Permission denials in `run.json` are not a pass/fail criterion: what matters is that the metrics and the retraction result were obtained. `rubric.md` is the manual rubric for facts and judgement quality, and `results-cs.md` records the rounds run so far. The prompt in `run.sh` tells the model to pick the title-search candidate itself, which departs from SKILL.md (the user picks).
 
 ### Tests
-- `tests/pdf/` drives the five scripts via `subprocess.run([sys.executable, script, ...])` — CLI behavior only, no direct imports. Its OCR tests (`test_images_extractor.py`) are `@pytest.mark.skipif(not tesseract_available())`, so most of the suite passes without a Tesseract system install.
-- `tests/write_paper_notes/` also drives its three scripts via subprocess only. Crop trimming is asserted through the final box `crop_figure.py` prints, compared with the known layout of a generated PDF (`CROP_LAYOUT` in `conftest.py`) — no image analysis.
+- `tests/write_paper_notes/` drives its three scripts via `subprocess.run([sys.executable, script, ...])` only — CLI behavior, no direct imports. Crop trimming is asserted through the final box `crop_figure.py` prints, compared with the known layout of a generated PDF (`CROP_LAYOUT` in `conftest.py`) — no image analysis.
 - `tests/evaluate_paper/` runs `fetch_metrics.py` as a subprocess against a fake local HTTP server that plays OpenAlex (`/openalex`) and Crossref (`/crossref`) via `--api-base`; tests never touch the real network. Only the script is tested; the checklists, content rules and report format are written guidance and are checked by `tests/test_skill_files.py` for structure only.
 - `tests/compare_models/` runs `benchmarks/compare-models/check.py` as a subprocess on generated report folders; `run.sh` is not under pytest (it needs the real `claude` CLI and is verified by a manual run).
 - Each suite's `conftest.py` prepends its own skill's `scripts/` dir to `sys.path`; `.pylintrc` adds every `*/scripts` dir (relative to the working directory) via `init-hook`.

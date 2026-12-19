@@ -47,7 +47,7 @@ def _split_frontmatter(text):
 
 def _resource_pattern(skill_name):
     # A path into one of the skill's own resource dirs, e.g. `scripts/extract_text.py`. SKILL.md may
-    # also write it repo-relative (`pdf/scripts/x.py`), so the skill's own folder name is an
+    # also write it repo-relative (`my-skill/scripts/x.py`), so the skill's own folder name is an
     # optional prefix. Stops at `<` so placeholders like `references/<type>.md` resolve to their
     # real parent.
     dirs = "|".join(RESOURCE_DIRS)
@@ -167,7 +167,7 @@ def check_skill(skill_dir):
 
 def test_repo_has_skills():
     names = [p.name for p in discover_skills()]
-    assert {"pdf", "write-paper-notes"} <= set(names)
+    assert {"write-paper-notes", "evaluate-paper"} <= set(names)
 
 
 @pytest.mark.parametrize("skill_dir", discover_skills(), ids=lambda p: p.name)
