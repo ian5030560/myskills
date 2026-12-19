@@ -7,6 +7,7 @@ __pycache__
 .pytest_cache
 /share/
 .claude
+skills-lock.json
 /test-papers/
 *.pdf
 *.PDF

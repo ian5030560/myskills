@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `write-paper-notes/` — PDF → structured Markdown paper-notes pipeline
 - `evaluate-paper/` — PDF paper appraisal: identity card, external assessment, content judgement, usage label
 
-The repo root also contains an activated Python venv (`Include/`, `Lib/`, `Scripts/`, `pyvenv.cfg`) and a vendored `.agents/skills/skill-creator/` — both gitignored, not part of the project source.
+The repo root also contains an activated Python venv (`Include/`, `Lib/`, `Scripts/`, `pyvenv.cfg`) a vendored `.agents/skills/skill-creator/`, and `skills-lock.json` (the skills CLI's record of locally installed development skills) — all gitignored, not part of the project source.
 
 ## Commands
 
