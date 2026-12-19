@@ -1,6 +1,7 @@
 ---
 name: evaluate-paper
 description: "Appraise one academic paper (PDF) against the user's research question: identify the article, check external metrics and retraction status, judge the content, and give a usage label (main report, background, comparison, or not for now) with reasons. No scores. Use before relying on a paper or before writing notes on it."
+license: "MIT, except references/amstar2.md (CC BY 4.0, see that file)"
 compatibility: "Needs network access for OpenAlex and Crossref (no API key needed). Python 3 standard library only. If the environment has MCP tools for OpenAlex lookups or journal metrics (JIF, CiteScore), more metrics can be filled in; without them the appraisal still completes."
 metadata:
   version: "0.3.0"

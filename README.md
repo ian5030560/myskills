@@ -90,3 +90,7 @@ Manual development tools (not skills, not run by pytest):
 - [`benchmarks/compare-models/`](benchmarks/compare-models/rubric.md) — runs `evaluate-paper` on several Claude models through `claude -p` and compares the reports; `check.py` checks them mechanically and `rubric.md` is the manual rubric
 
 Design notes: domain terms are in [`GLOSSARY.md`](GLOSSARY.md) and design decisions in [`docs/adr/`](docs/adr/).
+
+## License
+
+MIT, see [`LICENSE`](LICENSE). The exception is `evaluate-paper`'s AMSTAR 2 checklist, which is CC BY 4.0 (credit the source); the MMAT file is our own paraphrase, and the tool itself belongs to its authors.

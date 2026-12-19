@@ -1,6 +1,7 @@
 ---
 name: write-paper-notes
 description: "Turn academic papers (PDF) into organized Markdown notes."
+license: MIT
 metadata:
   version: "3.0.0"
 ---
