@@ -15,7 +15,7 @@ from pathlib import Path
 
 import fitz
 
-NO_TEXT_FLAG = "此頁無文字層"
+NO_TEXT_FLAG = "[no text layer on this page]"
 MARGIN = 0.12          # top/bottom fraction of the page where running headers live
 EDGE_BLOCKS = 2        # topmost/bottommost blocks per page also checked for repetition
 RUNNING_MAX_CHARS = 200  # running headers/footers are short; longer blocks are body text

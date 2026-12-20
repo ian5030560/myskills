@@ -8,7 +8,7 @@ import pytest
 
 SCRIPTS_DIR = Path(__file__).resolve().parent.parent.parent / "write-paper-notes" / "scripts"
 SCRIPT = SCRIPTS_DIR / "extract_text.py"
-NO_TEXT_FLAG = "此頁無文字層"
+NO_TEXT_FLAG = "[no text layer on this page]"
 
 
 def _run(args, cwd=None):

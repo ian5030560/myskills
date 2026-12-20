@@ -43,7 +43,7 @@ Decide the notes language first: the language the user is talking to you in. If 
 Read `<out>/text.md` (in parts if it is long). Then write `<out>/notes.md` using the skeleton and section mapping below, following every rule in `references/style-guide.md`:
 
 - **Headings:** infer the paper's sections from their numbering (`3.`, `3.1`, `3.1.2`); the text has no heading markers.
-- **Pages with no text layer** (listed by `extract_text.py`, flagged `此頁無文字層` ("no text layer on this page") in `text.md`): read those pages from their page images.
+- **Pages with no text layer** (listed by `extract_text.py`, flagged `[no text layer on this page]` in `text.md`): read those pages from their page images.
 - **Tables:** for each table you use, open the page image of the page where its `Table N` caption appears and rebuild the table as a Markdown table. Use the flattened text to double-check values. Never crop a table as an image.
 - **Figures:** for each figure worth including, open its page image and crop it:
 
