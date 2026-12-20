@@ -4,7 +4,7 @@ description: "Appraise one academic paper (PDF) against the user's research ques
 license: "MIT, except references/amstar2.md (CC BY 4.0, see that file)"
 compatibility: "Needs network access for OpenAlex and Crossref (no API key needed). Python 3 standard library only. If the environment has MCP tools for OpenAlex lookups or journal metrics (JIF, CiteScore), more metrics can be filled in; without them the appraisal still completes."
 metadata:
-  version: "0.3.0"
+  version: "0.3.1"
 ---
 
 Appraise one PDF paper and write an appraisal report (`appraisal.md`). The report gives a **usage label** relative to the user's research question. It never gives a score or a grade. Run the steps in order.

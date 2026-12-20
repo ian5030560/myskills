@@ -3,7 +3,7 @@ name: write-paper-notes
 description: "Turn academic papers (PDF) into organized Markdown notes."
 license: MIT
 metadata:
-  version: "3.0.0"
+  version: "3.1.0"
 ---
 
 Turn a PDF paper into study notes (`notes.md`) with a fixed skeleton. Run the four steps in order.
