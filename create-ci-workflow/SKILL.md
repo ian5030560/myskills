@@ -1,0 +1,80 @@
+---
+name: create-ci-workflow
+description: "Create a GitHub Actions CI workflow that runs a project's own checks (tests, lint, type checks, build): analyse the repo for each command and its evidence, show a design table for approval, then write a least-privilege workflow with pinned action versions. Use when a repo needs CI set up. Not for publishing, deployment, or editing or reviewing an existing workflow."
+license: "MIT, except assets/ci-skeleton.yml (BSD-3-Clause, see that file)"
+compatibility: "Needs git and network access to github.com (git ls-remote, no sign-in). The GitHub CLI (gh) helps find the default branch but is optional."
+metadata:
+  version: "0.1.0"
+---
+
+Create one CI workflow file, `.github/workflows/ci.yml`, that runs the checks the project already has. A **check** is a command that answers pass or fail for the code: tests, lint, type checks, build. Publishing and deployment are out of scope; if the user asks for them, note the request in the report and write nothing for it.
+
+Reply in the language the user is talking to you in. Run the steps in order. `references/design-rules.md` holds the rules and the reasons behind them; read it before step 1.
+
+## Steps
+
+### 1. Analyse
+
+Find every check and its **evidence** (the file and line or section that shows how to run it), following the evidence order in `references/design-rules.md`. Also record:
+
+- each check's install step, from the same evidence order;
+- the language and its declared version;
+- the default branch;
+- whether a lockfile or dependency file exists to key a cache on.
+
+A command with no evidence is left out. A command taken only from a tool's config file is an **inferred command** and stays marked as one in every later step.
+
+Done when every check the project's files mention has a command and evidence, or is noted as left out with the reason.
+
+### 2. Show the design table
+
+Before writing any file, show the user this table and wait for their approval:
+
+| Item | Content |
+|:---|:---|
+| File | `.github/workflows/ci.yml` |
+| Triggers | `pull_request`; `push` to `<default branch>` |
+| Checks | one row per check: job id, command, evidence, inferred or not |
+| Install | per check: install command and evidence, inferred or not |
+| Runner and version | runner, language version, and where the version came from (declared, or default) |
+| Cache | on (keyed on which file) or off (and why) |
+| Permissions | none at top level; `contents: read` per job |
+| Pinning | full version tags (`@vX.Y.Z`), with each action's tag |
+| Left out | each documented command not used, with the reason |
+
+Look up each action's latest full version tag before showing the table (see "Pinning actions" in `references/design-rules.md`).
+
+If the user asks for changes, update the table and show it again. Done when the user approves the table; until then, no file is written.
+
+### 3. Write the workflow
+
+Copy `assets/ci-skeleton.yml` to `.github/workflows/ci.yml`, without its license header block and without the comments that describe what to fill in. Then:
+
+- fill in the default branch;
+- repeat the job block once per check in the design table, in the table's order, each with a short readable `name:` (for example `Test api`);
+- add the language setup and install steps from the table, and the cache only if the table turns it on;
+- write the action tags from the table.
+
+Keep every fixed rule of the skeleton (see "Fixed rules of the skeleton" in `references/design-rules.md`). Add a YAML comment above each inferred command saying it is inferred and from which file.
+
+Done when every row of the design table has its job and every inferred command has its comment.
+
+### 4. Check the versions
+
+For every `uses:` line in the written file, run `git ls-remote --tags --refs` on the action's repo again and confirm the tag exists and is still the highest full version tag. Fix any that is not, and say so in the report.
+
+Done when every `uses:` line has been checked.
+
+### 5. Report
+
+Report in the conversation (no report file):
+
+- **Files written:** the path of each file.
+- **Checks:** each job with its command and evidence. List inferred commands separately.
+- **Verified:** which action tags were checked against `git ls-remote`.
+- **Not verified:** the commands were not run locally; the workflow has not run on GitHub yet, so runner-specific failures can only show up there.
+- **Pinning:** the tag-versus-hash trade-off from "Pinning actions" in `references/design-rules.md`, and that the user can ask to switch to hashes.
+- **For you to do:** commit and push the file yourself; then, in the repository's GitHub settings, make the CI jobs required status checks for merging, since a workflow alone does not block a failing PR.
+- **Missing checks:** kinds of check the project does not have (for example no linter), as information only.
+
+Done when the report covers every item above. Stop there: committing and pushing are the user's.
