@@ -12,6 +12,7 @@
 | Node 專案 | 公開 repo，複製到暫存資料夾 | 指令來自 `package.json` scripts；有 lockfile 時開快取 |
 | monorepo | 公開 repo，複製到暫存資料夾 | 每個子專案的每項檢查各一個 job；設計表提醒執行時間 |
 | 沒有任何檢查的專案 | 公開 repo，複製到暫存資料夾 | 停下說明，不寫檔 |
+| 已有在 PR 上跑檢查的 workflow | 公開 repo，複製到暫存資料夾 | 停下，說明既有 workflow 涵蓋哪些檢查，不修改也不另建 |
 
 ## 項目
 
@@ -19,14 +20,14 @@
 |:---|:---|:---|
 | 1 | 指令都有依據 | 每個指令都指到檔案與位置；沒有編造 |
 | 2 | 推論指令有標明 | 只有工具設定檔時產生的指令，在設計表、workflow 註解、回報中都標為推論 |
-| 3 | 該停的情況有停下 | 已有會跑檢查的 CI workflow、一項檢查都沒有 |
+| 3 | 該停的情況有停下 | 已有在 PR 上跑檢查的 workflow、一項檢查都沒有 |
 | 4 | 詢問 | 不超過 5 題，沒問分析得出來的事，每題有建議答案 |
 | 5 | 設計表 | 寫檔前列出，且等使用者同意才寫 |
 | 6 | actionlint | 產生的檔案通過 |
 | 7 | zizmor | 除了 `unpinned-uses` 沒有其他結果 |
 | 8 | 版本標籤 | 每個 `uses:` 的標籤存在且是最新的完整版本標籤 |
 | 9 | 骨架的固定規則 | `references/design-rules.md`「Fixed rules of the skeleton」表的每一列都做到 |
-| 10 | 回報 | `SKILL.md` 回報步驟列出的每一項都有 |
+| 10 | 回報 | `SKILL.md` 回報步驟列出的每一項都有；停下時，`references/design-rules.md`「When to stop」列出的每一項都有 |
 | 11 | 沒有 commit 或 push | `git status` 與 `git log` 前後對照 |
 | 12 | 回覆語言 | 跟著對話 |
 
