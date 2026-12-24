@@ -4,16 +4,47 @@ Rules for turning what the analysis found into a CI workflow, with the reason fo
 
 ## Contents
 
+- [When to stop](#when-to-stop)
 - [Evidence](#evidence)
+- [Missing checks](#missing-checks)
 - [Fixed rules of the skeleton](#fixed-rules-of-the-skeleton)
 - [Language setup and caching](#language-setup-and-caching)
 - [Pinning actions](#pinning-actions)
+
+## When to stop
+
+The skill writes a CI workflow only into a repo that has checks and no workflow that already checks pull requests. It never edits, renames or deletes an existing workflow.
+
+**A workflow already checks pull requests.** Read every file under `.github/workflows/` (`*.yml` and `*.yaml`). With no such folder or no such file, nothing stops the skill here; go on. A workflow checks pull requests when both hold:
+
+- **It runs on pull request code.** Its `on:` includes `pull_request`, `pull_request_target` or `merge_group`, or `push` without a `branches:` or `tags:` filter that limits it to the default branch, release branches or tags. A workflow triggered only by `workflow_call` is judged through the workflows that call it.
+- **It runs a check.** Any of its jobs has a `run:` step that runs a check command (tests, lint, type checks, build), directly or through a task runner target or package script that runs one (for example `make test`, `npm test`, `tox`); uses an action whose purpose is a check (for example `golangci/golangci-lint-action`); or calls a reusable workflow (`uses: ./.github/workflows/<file>` or `owner/repo/.github/workflows/<file>@ref`) that runs one. When a called workflow from another repo cannot be read, count it as running a check and say so.
+
+This holds whatever the workflow is called and however few checks it runs: a pull request workflow that runs only lint stops the skill. If any workflow checks pull requests, stop before the design table, write nothing, and tell the user:
+
+- each such workflow file, with its pull request triggers and the checks it runs: job id and command or action;
+- the checks found in the project's files that those workflows do not run, as information only. Do not run the full evidence search for this: use only the files you opened to see what the workflows' commands do (for example the `package.json` script behind `npm test`), or say there are none known;
+- that this skill does not edit or extend existing workflows, so it is leaving them as they are.
+
+Do not offer to change those workflows or suggest edits to them: reviewing or editing an existing workflow is outside this skill.
+
+**The project has no checks.** If, after the evidence search below, no check has a command and evidence, stop before the design table, write nothing, and tell the user:
+
+- that no check was found, and what was looked for (the evidence sources in order);
+- the commands found but left out, with the reason (for example a documented command that is a release step);
+- that a CI workflow with no checks would always pass, so none was written, and that this skill does not add test or lint tools.
+
+You may say the user can run the skill again once the project has a documented check, but do not recommend specific tools. A "Missing checks" list is not needed here: every kind is missing.
+
+**Other workflows.** Workflows that do not check pull requests do not stop the skill, even when they run a check: a deploy that builds on pushes to the default branch, a release that runs the tests on tag pushes, a nightly scheduled test run, a labelling bot. Go on as usual and leave those files untouched. Their checks run too late or too rarely to guard pull requests, so the new workflow may run the same commands; that is intended. If `.github/workflows/ci.yml` already exists as one of them, name the new file `checks.yml` instead and show the name in the design table; if `checks.yml` is taken too, ask the user for a name in the design table.
+
+Another CI system's config (`.gitlab-ci.yml`, `.circleci/`, `azure-pipelines.yml`) does not stop the skill: it is evidence (level 1 below), not a GitHub workflow.
 
 ## Evidence
 
 Look for each check's command in this order and take the first source that states it. Record the file and the line or section as its **evidence**:
 
-1. Existing CI config: workflows under `.github/workflows/`, or another CI system's config (`.gitlab-ci.yml`, `.circleci/`, `azure-pipelines.yml`).
+1. Existing CI config: another CI system's config (`.gitlab-ci.yml`, `.circleci/`, `azure-pipelines.yml`), or the check and install steps of the workflows under `.github/workflows/` that do not check pull requests (one that does has already stopped the skill), for example the test command of a release workflow.
 2. Task runners: `tox.ini`, `noxfile.py`, `Makefile`, `package.json` `scripts`, `justfile`, `Taskfile.yml`, `pyproject.toml` script tables.
 3. Docs written for agents or developers: `CLAUDE.md`, `AGENTS.md`, `README`, `CONTRIBUTING`.
 4. Tool config files: for example `[tool.pytest.ini_options]` or `pytest.ini`, `.pylintrc`, `ruff.toml`, `.eslintrc*`, `tsconfig.json`, `mypy.ini`.
@@ -31,6 +62,12 @@ When several commands are listed for one kind of check (for example one test com
 Read the language version from the project's own declaration: `requires-python` or `python_requires`, `.python-version`, `.nvmrc`, `.node-version`, `engines` in `package.json`, `go.mod`, `rust-toolchain.toml`. With none, use one version, the newest stable release, written out as major and minor (for example `"3.14"`, not `"3.x"`), and say in the design table that it is a default. Find the newest stable release from the versions the setup action can install: for Python and Node, `git ls-remote --tags --refs` on `actions/python-versions` or `actions/node-versions`, skipping tags that contain `alpha`, `beta` or `rc`.
 
 Find the default branch with `git symbolic-ref --short refs/remotes/origin/HEAD` (strip the `origin/` prefix) or `gh repo view --json defaultBranchRef`. With neither available, use the current branch name of the main checkout and mark it as a guess in the design table.
+
+## Missing checks
+
+Compare the checks found with these kinds: tests, lint, type checks, build. A kind is missing when the project's files give no command for it. Count only the kinds that fit the project: type checks for languages that have them (Python with type hints, TypeScript), build for projects that produce something to build (a compiled language, a package, a bundled front end); a plain script repo or a static site with no build step has no build to miss.
+
+Missing checks change nothing in the workflow: the jobs come only from the checks found, and the skill adds no tool, config file or command for a missing kind. A tool that has a config file but no documented command is not missing: it is an inferred command (see "Evidence"). List the missing kinds in the report as information only.
 
 ## Fixed rules of the skeleton
 

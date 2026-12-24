@@ -4,10 +4,10 @@ description: "Create a GitHub Actions CI workflow that runs a project's own chec
 license: "MIT, except assets/ci-skeleton.yml (BSD-3-Clause, see that file)"
 compatibility: "Needs git and network access to github.com (git ls-remote, no sign-in). The GitHub CLI (gh) helps find the default branch but is optional."
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
-Create one CI workflow file, `.github/workflows/ci.yml`, that runs the checks the project already has. A **check** is a command that answers pass or fail for the code: tests, lint, type checks, build. Publishing and deployment are out of scope; if the user asks for them, note the request in the report and write nothing for it.
+Create one CI workflow file, normally `.github/workflows/ci.yml`, that runs the checks the project already has. A **check** is a command that answers pass or fail for the code: tests, lint, type checks, build. Publishing and deployment are out of scope; if the user asks for them, note the request in the report and write nothing for it.
 
 Reply in the language the user is talking to you in. Run the steps in order. `references/design-rules.md` holds the rules and the reasons behind them; read it before step 1.
 
@@ -15,14 +15,19 @@ Reply in the language the user is talking to you in. Run the steps in order. `re
 
 ### 1. Analyse
 
-Find every check and its **evidence** (the file and line or section that shows how to run it), following the evidence order in `references/design-rules.md`. Also record:
+First read every workflow under `.github/workflows/` and decide whether any of them already checks pull requests, as "When to stop" in `references/design-rules.md` describes. If one does, stop here.
+
+Then find every check and its **evidence** (the file and line or section that shows how to run it), following the evidence order in `references/design-rules.md`. Also record:
 
 - each check's install step, from the same evidence order;
 - the language and its declared version;
 - the default branch;
-- whether a lockfile or dependency file exists to key a cache on.
+- whether a lockfile or dependency file exists to key a cache on;
+- the kinds of check the project does not have (see "Missing checks" in `references/design-rules.md`).
 
 A command with no evidence is left out. A command taken only from a tool's config file is an **inferred command** and stays marked as one in every later step.
+
+If no check is left with a command and evidence, stop here (see "When to stop").
 
 Done when every check the project's files mention has a command and evidence, or is noted as left out with the reason.
 
@@ -32,7 +37,7 @@ Before writing any file, show the user this table and wait for their approval:
 
 | Item | Content |
 |:---|:---|
-| File | `.github/workflows/ci.yml` |
+| File | `.github/workflows/ci.yml`, or the name chosen because that file exists (see "When to stop") |
 | Triggers | `pull_request`; `push` to `<default branch>` |
 | Checks | one row per check: job id, command, evidence, inferred or not |
 | Install | per check: install command and evidence, inferred or not |
@@ -48,7 +53,7 @@ If the user asks for changes, update the table and show it again. Done when the 
 
 ### 3. Write the workflow
 
-Copy `assets/ci-skeleton.yml` to `.github/workflows/ci.yml`, without its license header block and without the comments that describe what to fill in. Then:
+Copy `assets/ci-skeleton.yml` to the file named in the design table, without its license header block and without the comments that describe what to fill in. Then:
 
 - fill in the default branch;
 - repeat the job block once per check in the design table, in the table's order, each with a short readable `name:` (for example `Test api`);
@@ -75,6 +80,7 @@ Report in the conversation (no report file):
 - **Not verified:** the commands were not run locally; the workflow has not run on GitHub yet, so runner-specific failures can only show up there.
 - **Pinning:** the tag-versus-hash trade-off from "Pinning actions" in `references/design-rules.md`, and that the user can ask to switch to hashes.
 - **For you to do:** commit and push the file yourself; then, in the repository's GitHub settings, make the CI jobs required status checks for merging, since a workflow alone does not block a failing PR.
-- **Missing checks:** kinds of check the project does not have (for example no linter), as information only.
+- **Missing checks:** the kinds of check found missing in step 1 (for example no linter), as information only: the skill adds no tool to the project.
+- **Existing workflows:** if the repo had workflows (none of them checking pull requests), say that they were left unchanged.
 
 Done when the report covers every item above. Stop there: committing and pushing are the user's.
