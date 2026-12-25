@@ -9,6 +9,7 @@ Rules for turning what the analysis found into a CI workflow, with the reason fo
 - [Missing checks](#missing-checks)
 - [Questions](#questions)
 - [Dependabot](#dependabot)
+- [Trial run](#trial-run)
 - [Fixed rules of the skeleton](#fixed-rules-of-the-skeleton)
 - [Language setup and caching](#language-setup-and-caching)
 - [Monorepos](#monorepos)
@@ -66,7 +67,7 @@ When several commands are listed for one kind of check (for example one test com
 
 Read the language version from the project's own files. A file that names exactly one version settles it: `.python-version`, `.nvmrc`, `.node-version`, `.tool-versions`, the `go` line of `go.mod`, `rust-toolchain.toml`. A range that contains that version changes nothing; a list of versions, or a range that leaves it out, makes it a question, with the single version as the recommended answer. Files that give a range or a list only hint at it: `requires-python` or `python_requires`, `engines` in `package.json`, version classifiers, a `tox.ini` or `noxfile.py` version list. A range, a list, or no version at all is a question about versions (see "Questions"); its recommended answer is one version, the newest stable release that every hint allows (inside the range and, when a list is given too, not above its highest entry), or the newest stable release when nothing is declared, written out as major and minor (for example `"3.14"`, not `"3.x"`). Find the newest stable release from the versions the setup action can install: for Python and Node, `git ls-remote --tags --refs` on `actions/python-versions` or `actions/node-versions`, skipping tags that contain `alpha`, `beta` or `rc`.
 
-Find the default branch with `git symbolic-ref --short refs/remotes/origin/HEAD` (strip the `origin/` prefix) or `gh repo view --json defaultBranchRef`. With neither available, use the current branch name of the main checkout and mark it as a guess in the design table.
+Find the default branch with `git symbolic-ref --short refs/remotes/origin/HEAD` (strip the `origin/` prefix) or `gh repo view --json defaultBranchRef`. With neither available, use the current branch name of the main checkout and mark it as a guess in the design table. An answer that is clearly not a default branch (a feature branch, because `origin` is a local clone or worktree whose checked-out branch is reported) counts as unavailable: prefer `main` or `master` if `origin` has that branch, and mark it as a guess too.
 
 ## Missing checks
 
@@ -87,11 +88,13 @@ Ask only what the project's files cannot settle, in one message, before the desi
 - for a service that runs in a container (PostgreSQL, Redis, and so on): a service container in that job (`services:` with the image and test-only settings written in the workflow);
 - for a credential: leaving the check out and listing it under "Left out". Pull requests from forks get no secrets, so a check that needs one fails on every outside contribution. The other answer is to read it from a repository secret (`${{ secrets.<NAME> }}`), which the user then has to add.
 
+**Installing for the trial run.** Ask when the environment is not ready for "Trial run": name what is missing and the exact commands that would install it, and where they write (a virtual environment outside the repo for Python, so the user's own packages are left alone; `node_modules/` for Node, and a lockfile too if `npm install` would create one). Recommend yes when everything installs into the project folder or a throwaway environment; otherwise recommend no. This one question needs an explicit yes: an unanswered question or a bare "OK" means no install.
+
 **Dependabot.** Ask whether to add Dependabot for the actions, as "Dependabot" below describes: whether to create `.github/dependabot.yml`, or, when that file exists without a GitHub Actions entry, whether to add only that entry. Recommend yes: Dependabot then opens a pull request for each new release of the actions; without it the tags stay where they were written, security fixes included.
 
-**What not to ask.** Anything the files or these rules settle: which checks exist and their commands when the sources agree, the install command, the default branch, the cache, the triggers, permissions, timeouts, pinning, the file name. The design table shows all of these, and the user can change them there.
+**What not to ask.** Anything the files or these rules settle: which checks exist and their commands when the sources agree, the install command (whether to run it here is a question, see above), the default branch, the cache, the triggers, permissions, timeouts, pinning, the file name. The design table shows all of these, and the user can change them there.
 
-**How to ask.** Number the questions. Under each, give the recommended answer and one line on why. End by saying that a question left unanswered takes its recommended answer, and that replying "OK" takes all of them. When there is nothing to ask, say nothing about questions and show the design table.
+**How to ask.** Number the questions. Under each, give the recommended answer and one line on why. End by saying that a question left unanswered takes its recommended answer, and that replying "OK" takes all of them, except installing, which needs a yes. When there is nothing to ask, say nothing about questions and go on to the trial run.
 
 Answers change the design table and the workflow:
 
@@ -114,9 +117,21 @@ Look for an existing config at `.github/dependabot.yml` or `.github/dependabot.y
 
 The fixed config (the Dependabot asset that `SKILL.md` names) is: GitHub Actions only, checked weekly, a release must be 7 days old before Dependabot proposes it (`cooldown`), and all action updates come in one pull request (`groups`). The waiting time lets a broken or hijacked release be found and pulled before it reaches the project; one grouped pull request keeps the noise down. It does not touch the project's other dependencies; that is the user's own choice. Grouping applies to version updates; security alerts and security-update pull requests are separate repository settings, not part of this file. Renovate set up only at the organisation level leaves no file in the repo and cannot be seen; the user's answer to the question covers that case.
 
+## Trial run
+
+Running each check before writing the workflow finds the obvious failures on this machine instead of in the first CI run.
+
+**Ready or not.** The environment is ready for a check when the tools its command runs are installed here and the project's dependencies are in place (for example `node_modules/` exists for a Node project, or the packages the install step names can be imported). Check with a cheap probe (`<tool> --version`, `python -c "import <package>"`), not by installing. When something is missing, ask before installing it (see "Installing for the trial run" under "Questions"). If the user does not say yes, mark each check that needs it "not run: <what is missing>" and go on.
+
+**Running.** Run the command exactly as the workflow will, from the folder the job uses, with the same environment variables. Use a POSIX shell such as bash when the machine has one, since the runner does; with none, note the shell used as a difference from the runner. Run checks in the order of "Job order", so a check that needs another's output runs after it. Give each command the job's timeout; a command stopped by it is a failure, and say so. Run only the checks, which only read the code; never a command that rewrites files (a formatter without its check flag, a linter's fix mode), the left-out commands, release steps, or anything that needs a secret or a service the machine lacks (mark those "not run" with the reason).
+
+**Results.** A check passes when its command exits with 0. Anything else is a failure: keep the exit code and the lines of output that show why. A failure that clearly comes from this machine rather than the code (a Windows-only path problem, a missing system library, another language version than the workflow's) is still reported as a failure, with that note. Record the language version and OS each check ran on, since they may differ from the workflow's. Compare `git status` before and after: list in the report every file the trial run created or changed that git does not ignore, and leave it for the user; delete nothing.
+
+**No hiding.** Never make a failing check pass: not in the trial, and not in the workflow. No `|| true`, `; exit 0`, `continue-on-error: true`, `set +e`, skipped or deselected tests, or loosened lint settings. The user decides, after seeing the output, whether to fix the code first, drop the check, or write the workflow anyway.
+
 ## Fixed rules of the skeleton
 
-Every generated workflow keeps all of these. The skeleton already encodes them.
+Every generated workflow keeps all of these. The skeleton encodes all but the last, which is a ban to keep while filling it in.
 
 | Rule | In the workflow | Why |
 |:---|:---|:---|
@@ -130,6 +145,7 @@ Every generated workflow keeps all of these. The skeleton already encodes them.
 | One job per check | each check its own job; jobs run in parallel, except as "Job order" allows | A failure then names the check that broke, and the slowest check sets the total time. |
 | Runner | `ubuntu-latest` unless the user chose another OS (see "Questions") | Linux runners are the fastest to start and the cheapest. |
 | Job names | each job a short readable `name:` | Users pick these names when they make checks required for merging. |
+| No hidden failures | no `\|\| true`, `continue-on-error`, or anything else that turns a failure into a pass (see "Trial run") | A check that cannot fail checks nothing. |
 
 ## Language setup and caching
 

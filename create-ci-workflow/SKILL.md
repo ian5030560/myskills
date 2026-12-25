@@ -1,10 +1,10 @@
 ---
 name: create-ci-workflow
-description: "Create a GitHub Actions CI workflow that runs a project's own checks (tests, lint, type checks, build): analyse the repo for each command and its evidence, ask only what the files cannot settle, show a design table for approval, then write a least-privilege workflow with pinned action versions and, if wanted, a Dependabot config for the actions. Use when a repo needs CI set up. Not for publishing, deployment, or editing or reviewing an existing workflow."
+description: "Create a GitHub Actions CI workflow that runs a project's own checks (tests, lint, type checks, build): analyse the repo for each command and its evidence, ask only what the files cannot settle, try the commands locally, show a design table for approval, then write a least-privilege workflow with pinned action versions and, if wanted, a Dependabot config for the actions. Use when a repo needs CI set up. Not for publishing, deployment, or editing or reviewing an existing workflow."
 license: "MIT, except assets/ci-skeleton.yml (BSD-3-Clause, see that file)"
 compatibility: "Needs git and network access to github.com (git ls-remote, no sign-in). The GitHub CLI (gh) helps find the default branch but is optional."
 metadata:
-  version: "0.5.0"
+  version: "0.6.0"
 ---
 
 Create one CI workflow file, normally `.github/workflows/ci.yml`, that runs the checks the project already has, and, when the user agrees, `.github/dependabot.yml` so that the pinned actions get update pull requests. A **check** is a command that answers pass or fail for the code: tests, lint, type checks, build. Publishing and deployment are out of scope; if the user asks for them, note the request in the report and write nothing for it.
@@ -25,6 +25,7 @@ Then find every check and its **evidence** (the file and line or section that sh
 - the language and its declared version;
 - the default branch;
 - whether a lockfile or dependency file exists to key a cache on;
+- whether each check's tools and the project's dependencies are already installed here (see "Trial run" in `references/design-rules.md`);
 - whether a Dependabot or Renovate config exists (see "Dependabot" in `references/design-rules.md`);
 - the kinds of check the project does not have (see "Missing checks" in `references/design-rules.md`).
 
@@ -36,11 +37,17 @@ Done when every check the project's files mention has a command and evidence, or
 
 ### 2. Ask
 
-Ask what the analysis could not settle, following "Questions" in `references/design-rules.md`. If there is nothing to ask, go straight to step 3.
+Ask what the analysis could not settle, following "Questions" in `references/design-rules.md`. If the environment is not ready for step 3, ask in the same message whether you may install what is missing (see "Installing for the trial run"). If there is nothing to ask, go straight to step 3.
 
 Done when the user has answered.
 
-### 3. Show the design table
+### 3. Trial run
+
+Run each check's command here, as "Trial run" in `references/design-rules.md` describes, with the answers from step 2 applied. Install nothing the user has not agreed to; a check whose tools are missing is "not run", with the reason. Never hide a failure.
+
+Done when every check is marked passed, failed (with its output) or not run (with the reason).
+
+### 4. Show the design table
 
 Before writing any file, show the user this table and wait for their approval:
 
@@ -58,13 +65,14 @@ Before writing any file, show the user this table and wait for their approval:
 | Cache | on (keyed on which file) or off (and why) |
 | Permissions | none at top level; `contents: read` per job |
 | Pinning | full version tags (`@vX.Y.Z`), with each action's tag |
+| Trial run | per check: passed, failed or not run, with the local version and OS |
 | Left out | each documented command not used, with the reason |
 
 Look up each action's latest full version tag before showing the table (see "Pinning actions" in `references/design-rules.md`).
 
-If the user asks for changes, update the table and show it again. Done when the user approves the table; until then, no file is written.
+If a check failed, show its output above the table and say that approving the table means writing the workflow anyway (the other choices are in "No hiding" under "Trial run"). If the user asks for changes, update the table and show it again. Done when the user approves the table; until then, no file is written.
 
-### 4. Write the workflow
+### 5. Write the workflow
 
 Copy `assets/ci-skeleton.yml` to the file named in the design table, without its license header block and without the comments that describe what to fill in. Then:
 
@@ -81,20 +89,21 @@ If the design table says so, write `assets/dependabot.yml` to `.github/dependabo
 
 Done when every row of the design table has its job, every inferred command has its comment, and the Dependabot row is carried out.
 
-### 5. Check the versions
+### 6. Check the versions
 
 For every `uses:` line in the written file, run `git ls-remote --tags --refs` on the action's repo again and confirm the tag exists and is still the highest full version tag. Fix any that is not, and say so in the report.
 
 Done when every `uses:` line has been checked.
 
-### 6. Report
+### 7. Report
 
 Report in the conversation (no report file):
 
 - **Files written:** the path of each file.
 - **Checks:** each job with its command and evidence. List inferred commands separately.
 - **Verified:** which action tags were checked against `git ls-remote`.
-- **Not verified:** the commands were not run locally; the workflow has not run on GitHub yet, so runner-specific failures can only show up there.
+- **Trial run:** each check's result from step 3: passed, failed (with the key lines of its output) or not run (with the reason), the local version and OS it ran on, and any file the trial run left in the project.
+- **Not verified:** the checks not run in step 3; a local pass on another language version or OS than the workflow's; and the workflow itself, which has not run on GitHub yet, so runner-specific failures can only show up there.
 - **Pinning:** the tag-versus-hash trade-off from "Pinning actions" in `references/design-rules.md`, and that the user can ask to switch to hashes.
 - **For you to do:** commit and push the file yourself; add each repository secret the workflow reads, by name; then, in the repository's GitHub settings, make the CI jobs required status checks for merging, since a workflow alone does not block a failing PR; with a matrix, each combination is its own check, so name them all.
 - **Missing checks:** the kinds of check found missing in step 1 (for example no linter), as information only: the skill adds no tool to the project.
