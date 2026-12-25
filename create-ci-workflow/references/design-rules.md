@@ -11,6 +11,9 @@ Rules for turning what the analysis found into a CI workflow, with the reason fo
 - [Dependabot](#dependabot)
 - [Fixed rules of the skeleton](#fixed-rules-of-the-skeleton)
 - [Language setup and caching](#language-setup-and-caching)
+- [Monorepos](#monorepos)
+- [Job order](#job-order)
+- [Run size](#run-size)
 - [Pinning actions](#pinning-actions)
 
 ## When to stop
@@ -59,15 +62,15 @@ When only a tool config file shows a check, write the tool's usual invocation (f
 
 Install steps follow the same rule. Use the install command the evidence gives; when several sources give one, take the one that installs every tool the checks run. If nothing installs a tool that a check runs, add the install as an inferred command. A single install command shared by all checks is used in every job.
 
-When several commands are listed for one kind of check (for example one test command per sub-folder), each is its own check and gets its own job. Commands that differ only by language version (for example tox environments `py3.12`, `py3.13`) are one check run on several versions: they are a question about versions, and the chosen version goes into the command (for example `tox run -e py${{ matrix.python }}`).
+When several commands are listed for one kind of check (for example one test command per sub-folder), each is its own check and gets its own job. One documented command that chains several tools (`"test": "xo && ava && tsd"`) stays one job: splitting it would write commands the project does not document. Commands that differ only by language version (for example tox environments `py3.12`, `py3.13`) are one check run on several versions: they are a question about versions, and the chosen version goes into the command (for example `tox run -e py${{ matrix.python }}`).
 
-Read the language version from the project's own files. A file that names exactly one version settles it, unless another file also gives a range or a list: `.python-version`, `.nvmrc`, `.node-version`, `.tool-versions`, the `go` line of `go.mod`, `rust-toolchain.toml`. With both, ask, and recommend the single version. Files that give a range or a list only hint at it: `requires-python` or `python_requires`, `engines` in `package.json`, version classifiers, a `tox.ini` or `noxfile.py` version list. A range, a list, or no version at all is a question about versions (see "Questions"); its recommended answer is one version, the newest stable release that every hint allows (inside the range and, when a list is given too, not above its highest entry), or the newest stable release when nothing is declared, written out as major and minor (for example `"3.14"`, not `"3.x"`). Find the newest stable release from the versions the setup action can install: for Python and Node, `git ls-remote --tags --refs` on `actions/python-versions` or `actions/node-versions`, skipping tags that contain `alpha`, `beta` or `rc`.
+Read the language version from the project's own files. A file that names exactly one version settles it: `.python-version`, `.nvmrc`, `.node-version`, `.tool-versions`, the `go` line of `go.mod`, `rust-toolchain.toml`. A range that contains that version changes nothing; a list of versions, or a range that leaves it out, makes it a question, with the single version as the recommended answer. Files that give a range or a list only hint at it: `requires-python` or `python_requires`, `engines` in `package.json`, version classifiers, a `tox.ini` or `noxfile.py` version list. A range, a list, or no version at all is a question about versions (see "Questions"); its recommended answer is one version, the newest stable release that every hint allows (inside the range and, when a list is given too, not above its highest entry), or the newest stable release when nothing is declared, written out as major and minor (for example `"3.14"`, not `"3.x"`). Find the newest stable release from the versions the setup action can install: for Python and Node, `git ls-remote --tags --refs` on `actions/python-versions` or `actions/node-versions`, skipping tags that contain `alpha`, `beta` or `rc`.
 
 Find the default branch with `git symbolic-ref --short refs/remotes/origin/HEAD` (strip the `origin/` prefix) or `gh repo view --json defaultBranchRef`. With neither available, use the current branch name of the main checkout and mark it as a guess in the design table.
 
 ## Missing checks
 
-Compare the checks found with these kinds: tests, lint, type checks, build. A kind is missing when the project's files give no command for it. Count only the kinds that fit the project: type checks for languages that have them (Python with type hints, TypeScript), build for projects that produce something to build (a compiled language, a package, a bundled front end); a plain script repo or a static site with no build step has no build to miss.
+Compare the checks found with these kinds: tests, lint, type checks, build. A kind is missing when the project's files give no command for it. Count only the kinds that fit the project: type checks for languages that have them (Python with type hints, TypeScript), build for projects that have a build step (a compiled language, a package built before publishing, a bundled front end); a plain script repo or a static site with no build step has no build to miss.
 
 Missing checks change nothing in the workflow: the jobs come only from the checks found, and the skill adds no tool, config file or command for a missing kind. A tool that has a config file but no documented command is not missing: it is an inferred command (see "Evidence"). List the missing kinds in the report as information only.
 
@@ -75,7 +78,7 @@ Missing checks change nothing in the workflow: the jobs come only from the check
 
 Ask only what the project's files cannot settle, in one message, before the design table. Ask each kind below at most once, and never more than five questions in all. When a kind has several items, such as conflicts for two checks, put them in the one question, each with its own recommended answer.
 
-**Conflicting evidence.** Two sources give different commands for the same check (see "Evidence"), for example the README says `pytest` and the Makefile's `test` target runs `pytest tests/unit`. A difference that does not change what is checked is not a conflict: `python -m pytest` and `pytest`, or `make test` whose target runs the documented command. One combined command against the same commands split per folder is a conflict, since it changes the jobs; recommend the split one. Show both commands with their evidence. Recommend the source the evidence order puts first.
+**Conflicting evidence.** Two sources give different commands for the same check (see "Evidence"), for example the README says `pytest` and the Makefile's `test` target runs `pytest tests/unit`. A difference that does not change what is checked is not a conflict: `python -m pytest` and `pytest`, or `make test` whose target runs the documented command. One combined command against the same commands split per folder is a conflict, since it changes the jobs; recommend the split one. In a monorepo, a root command that only runs each sub-project's own script is not a conflict: it is split as "Monorepos" describes. Show both commands with their evidence. Recommend the source the evidence order puts first.
 
 **Versions and operating systems.** Ask when the language version is not settled by a single-version file (see "Evidence"), or when the files hint at an operating system other than Linux: a statement that the project supports Windows or macOS, OS-specific code paths or dependencies, a tool config listing platforms. An `Operating System :: OS Independent` classifier, or a note about a developer's own machine, is not such a hint. Show what the files say. Recommend one version on `ubuntu-latest`, or the one other OS the project needs if it does not run on Linux at all. Several versions or systems apply to the test jobs only, so say what that costs (number of runs per test job); lint, type checks, docs and build run once, on the newest chosen version and the first chosen system, unless the user asks for them too. When the version is settled and nothing hints at another OS, do not ask.
 
@@ -124,15 +127,15 @@ Every generated workflow keeps all of these. The skeleton already encodes them.
 | Concurrency | group `${{ github.workflow }}-${{ github.event.pull_request.number \|\| github.run_id }}`, `cancel-in-progress: true` | A new push to a PR makes the old run useless, so it is cancelled. Pushes to the default branch each get their own group (the run id), so none is cancelled, not even a queued one: GitHub keeps only one pending run per group and would cancel the rest. |
 | Timeout | `timeout-minutes: 15` on every job | The default is 360 minutes. A hung step would burn runner minutes for six hours. |
 | No path filters | no `paths:` or `paths-ignore:` | A required check whose workflow is skipped stays pending and blocks the merge. |
-| One job per check | each check its own job; jobs run in parallel | A failure then names the check that broke, and the slowest check sets the total time. |
+| One job per check | each check its own job; jobs run in parallel, except as "Job order" allows | A failure then names the check that broke, and the slowest check sets the total time. |
 | Runner | `ubuntu-latest` unless the user chose another OS (see "Questions") | Linux runners are the fastest to start and the cheapest. |
 | Job names | each job a short readable `name:` | Users pick these names when they make checks required for merging. |
 
 ## Language setup and caching
 
-Set up the language with its official setup action (`actions/setup-python`, `actions/setup-node`, `actions/setup-go`, `actions/setup-java`, and so on) at the version from the design table. A project managed with a tool that has its own setup action, such as uv (`astral-sh/setup-uv`) or pnpm (`pnpm/action-setup`), adds that action after the language setup and takes the cache from it.
+Set up the language with its official setup action (`actions/setup-python`, `actions/setup-node`, `actions/setup-go`, `actions/setup-java`, and so on) at the version from the design table. A project managed with a tool that has its own setup action adds it: uv (`astral-sh/setup-uv`) after the language setup, with the cache from `setup-uv`; pnpm (`pnpm/action-setup`) before `actions/setup-node`, so that `setup-node` can cache with `cache: pnpm`; `pnpm/action-setup` takes the pnpm version from `packageManager` in `package.json`, or else needs `version:`.
 
-Turn on the setup action's dependency cache only when the project has a lockfile or dependency file to key it on: `requirements*.txt`, `pyproject.toml` with dependencies, `poetry.lock`, `uv.lock`, `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `go.sum`, `Cargo.lock`. Without one the cache key never changes when dependencies do, so the cache is either stale or useless.
+Turn on the setup action's dependency cache only when the project has a lockfile or dependency file to key it on: `requirements*.txt`, `pyproject.toml` with dependencies, `poetry.lock`, `uv.lock`, `package-lock.json`, `npm-shrinkwrap.json`, `pnpm-lock.yaml`, `yarn.lock`, `go.sum`, `Cargo.lock`. Without one the cache key never changes when dependencies do, so the cache is either stale or useless. For Node only a lockfile counts: `actions/setup-node` keys its cache on the lockfile, and its docs say to turn caching off without one. It also turns npm caching on by itself when `package.json` names npm in `packageManager`; with no lockfile, set `package-manager-cache: false` on it. When the lockfile is not at the repo root, point the cache at it (`cache-dependency-path:` for `setup-node` and `setup-python`; `cache-dependency-glob:` for `setup-uv`). Say in the design table which file keys the cache, or why there is none.
 
 Example for a Python project with a `requirements.txt` that runs `pytest tests/`:
 
@@ -146,6 +149,64 @@ Example for a Python project with a `requirements.txt` that runs `pytest tests/`
       - name: Run tests
         run: pytest tests/
 ```
+
+Example for a Node project with a `package-lock.json` whose `package.json` has `"test": "vitest run"`:
+
+```yaml
+      - uses: actions/setup-node@<tag>
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Test
+        run: npm test
+```
+
+`npm ci` installs exactly what the lockfile says and fails if it disagrees with `package.json`; use it over `npm install` when a `package-lock.json` exists, unless the evidence says otherwise. A project that turns lockfiles off on purpose (`package-lock=false` in `.npmrc`) gets `npm install` and no cache. Likewise, with `pnpm-lock.yaml` use `pnpm install --frozen-lockfile`, and with `yarn.lock` use `yarn install --frozen-lockfile` for Yarn 1 or `yarn install --immutable` for Yarn 2 and later (`packageManager` in `package.json`, or a `.yarnrc.yml`, shows the version).
+
+## Monorepos
+
+A repo is a monorepo when it holds several sub-projects, each with its own manifest and checks: npm, pnpm or yarn workspaces (`workspaces` in `package.json`, `pnpm-workspace.yaml`), a Cargo or uv workspace, `go.work`, or several folders with their own `package.json`, `pyproject.toml` or `Makefile`. Folders of examples, docs or test fixtures are not sub-projects, even with a manifest of their own.
+
+- Write one CI workflow. Each check of each sub-project is its own job, with the sub-project in its id and name (for example `test-api`, `Test api`). Every job runs on every push and pull request; there are no path filters (see "Fixed rules of the skeleton").
+- Take each sub-project's commands from its own files first (its `package.json` scripts, its `Makefile`), then from the root. A root command that runs every sub-project at once (`npm test --workspaces`, `turbo run test`, `nx run-many`) is split into one job per sub-project when the sub-projects state their own commands; otherwise it is one job, and say so in the design table.
+- A sub-project's command runs in its folder: set `defaults: run: working-directory: <folder>` on the job, or use the workspace flag the evidence shows (`npm test --workspace=<name>`, `pnpm --filter <name> test`, `turbo run test --filter=<name>`). Such a command is built from the sub-project's script and the flag the root uses elsewhere; give both as its evidence. It is not an inferred command. Install the way the evidence says: once at the root for a workspace, in the folder for an independent sub-project.
+- A sub-project with no command for a kind of check gets no job for it; list it under missing checks with the sub-project's name.
+
+## Job order
+
+Jobs run in parallel. Add `needs:` only when a check uses a file another job produces, for example end-to-end tests that run against the build output, or a type check that needs generated code. Order alone ("lint before tests") is no reason: it makes the run longer and hides the later check's result when the earlier one fails.
+
+When one job needs another's output, pass it as an artifact: the producing job uploads it with `actions/upload-artifact`, and the waiting job has `needs: <job id>` and downloads it with `actions/download-artifact`, both at their latest full version tags. If the output is cheap to make, build it inside the waiting job instead and keep the jobs parallel; say which in the design table. When the producing job fails, the waiting job is skipped, not failed, so both must be required checks.
+
+Example: the docs say `npm run build`, then `npm run test:e2e` against `dist/`:
+
+```yaml
+  build:
+    # ... runs-on, permissions, timeout
+    steps:
+      # ... checkout, setup, install
+      - run: npm run build
+      - uses: actions/upload-artifact@<tag>
+        with:
+          name: dist
+          path: dist/
+  e2e:
+    needs: build
+    # ... runs-on, permissions, timeout
+    steps:
+      # ... checkout, setup, install
+      - uses: actions/download-artifact@<tag>
+        with:
+          name: dist
+          path: dist/
+      - run: npm run test:e2e
+```
+
+## Run size
+
+Count the job runs per push: jobs, times matrix combinations. Above 20, warn in the design table: a free GitHub account runs at most 20 Linux jobs at a time (5 on macOS), shared by all its workflows, so the rest wait in a queue and the run takes longer. Offer to narrow it (some sub-projects, some checks, fewer matrix combinations), and let the user decide; keep everything unless they narrow it. A monorepo and a matrix are the usual causes.
 
 ## Pinning actions
 

@@ -4,7 +4,7 @@ description: "Create a GitHub Actions CI workflow that runs a project's own chec
 license: "MIT, except assets/ci-skeleton.yml (BSD-3-Clause, see that file)"
 compatibility: "Needs git and network access to github.com (git ls-remote, no sign-in). The GitHub CLI (gh) helps find the default branch but is optional."
 metadata:
-  version: "0.4.0"
+  version: "0.5.0"
 ---
 
 Create one CI workflow file, normally `.github/workflows/ci.yml`, that runs the checks the project already has, and, when the user agrees, `.github/dependabot.yml` so that the pinned actions get update pull requests. A **check** is a command that answers pass or fail for the code: tests, lint, type checks, build. Publishing and deployment are out of scope; if the user asks for them, note the request in the report and write nothing for it.
@@ -20,6 +20,8 @@ First read every workflow under `.github/workflows/` and decide whether any of t
 Then find every check and its **evidence** (the file and line or section that shows how to run it), following the evidence order in `references/design-rules.md`. Also record:
 
 - each check's install step, from the same evidence order;
+- in a monorepo, each sub-project with its folder and its own checks (see "Monorepos" in `references/design-rules.md`);
+- which checks need another check's output (see "Job order" in `references/design-rules.md`);
 - the language and its declared version;
 - the default branch;
 - whether a lockfile or dependency file exists to key a cache on;
@@ -47,7 +49,9 @@ Before writing any file, show the user this table and wait for their approval:
 | File | `.github/workflows/ci.yml`, or the name chosen because that file exists (see "When to stop") |
 | Dependabot | create `.github/dependabot.yml`, add the GitHub Actions entry to the existing file (named), or none (and why: declined, Renovate, already covered) |
 | Triggers | `pull_request`; `push` to `<default branch>` |
-| Checks | one row per check: job id, command, evidence, inferred or not |
+| Checks | one row per check (per sub-project in a monorepo): job id, folder, command, evidence, inferred or not |
+| Job order | "all in parallel", or each `needs:` with the output it waits for |
+| Run size | number of job runs per push, and the warning from "Run size" in `references/design-rules.md` when it applies |
 | Install | per check: install command and evidence, inferred or not |
 | Runner and version | runner and language version, each with where it came from (a file, the user's answer, or the recommended default); the matrix on the test jobs and its number of runs per test job, if any |
 | Services and secrets | per check: each service container or secret it uses, or "none" |
@@ -67,6 +71,7 @@ Copy `assets/ci-skeleton.yml` to the file named in the design table, without its
 - fill in the default branch;
 - repeat the job block once per check in the design table, in the table's order, each with a short readable `name:` (for example `Test api`);
 - add the language setup and install steps from the table, and the cache only if the table turns it on;
+- add the sub-project folders (`working-directory` or a workspace flag), `needs:` and the artifact steps from the table, as "Monorepos" and "Job order" in `references/design-rules.md` describe;
 - add the matrix, service containers and secrets from the table, as "Questions" in `references/design-rules.md` describes;
 - write the action tags from the table.
 
