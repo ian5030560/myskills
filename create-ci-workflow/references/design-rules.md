@@ -8,6 +8,7 @@ Rules for turning what the analysis found into a CI workflow, with the reason fo
 - [Evidence](#evidence)
 - [Missing checks](#missing-checks)
 - [Questions](#questions)
+- [Dependabot](#dependabot)
 - [Fixed rules of the skeleton](#fixed-rules-of-the-skeleton)
 - [Language setup and caching](#language-setup-and-caching)
 - [Pinning actions](#pinning-actions)
@@ -83,6 +84,8 @@ Ask only what the project's files cannot settle, in one message, before the desi
 - for a service that runs in a container (PostgreSQL, Redis, and so on): a service container in that job (`services:` with the image and test-only settings written in the workflow);
 - for a credential: leaving the check out and listing it under "Left out". Pull requests from forks get no secrets, so a check that needs one fails on every outside contribution. The other answer is to read it from a repository secret (`${{ secrets.<NAME> }}`), which the user then has to add.
 
+**Dependabot.** Ask whether to add Dependabot for the actions, as "Dependabot" below describes: whether to create `.github/dependabot.yml`, or, when that file exists without a GitHub Actions entry, whether to add only that entry. Recommend yes: Dependabot then opens a pull request for each new release of the actions; without it the tags stay where they were written, security fixes included.
+
 **What not to ask.** Anything the files or these rules settle: which checks exist and their commands when the sources agree, the install command, the default branch, the cache, the triggers, permissions, timeouts, pinning, the file name. The design table shows all of these, and the user can change them there.
 
 **How to ask.** Number the questions. Under each, give the recommended answer and one line on why. End by saying that a question left unanswered takes its recommended answer, and that replying "OK" takes all of them. When there is nothing to ask, say nothing about questions and show the design table.
@@ -93,6 +96,20 @@ Answers change the design table and the workflow:
 - several versions or systems become a `strategy.matrix` on each test job, with `fail-fast: false` (so one failing version does not cancel the others) and the matrix value in the job `name:`;
 - a job that runs on Windows gets `defaults: run: shell: bash`, so that its commands mean the same as on Linux (the Windows default, PowerShell, does not expand `*` for other programs);
 - a service becomes a `services:` entry on the jobs that need it; a credential becomes an `env:` entry reading the secret on the step that needs it, or the check moves to "Left out".
+
+## Dependabot
+
+Look for an existing config at `.github/dependabot.yml` or `.github/dependabot.yaml`, and for Renovate in any of: `renovate.json`, `renovate.jsonc`, `renovate.json5`, `.github/renovate.json`, `.github/renovate.jsonc`, `.github/renovate.json5`, `.gitlab/renovate.json`, `.gitlab/renovate.jsonc`, `.gitlab/renovate.json5`, `.renovaterc`, `.renovaterc.json`, `.renovaterc.jsonc`, `.renovaterc.json5`, or a `"renovate"` key in `package.json`.
+
+| Found (`dependabot.yml` below means either `.github/dependabot.yml` or `.github/dependabot.yaml`) | What to do |
+|:---|:---|
+| Renovate config | Do not ask and write no Dependabot config: two bots would open duplicate pull requests. Say so in the design table and the report. |
+| `dependabot.yml` with a `github-actions` entry (`package-ecosystem` set to `github-actions`, quoted or not) | Do not ask and change nothing; the actions are already covered. Say so in the design table. |
+| `dependabot.yml` without that entry | Ask whether to add only the entry. On yes, append the `github-actions` item of the fixed config to the existing `updates:` list, in the file's own indentation and quoting, and leave every other line as it is. |
+| Both `dependabot.yml` and `dependabot.yaml` | Do not ask and change neither; say in the design table and the report that there are two configs and the user should keep one. |
+| Neither | Ask whether to create `.github/dependabot.yml`. On yes, write the fixed config without its header block. |
+
+The fixed config (the Dependabot asset that `SKILL.md` names) is: GitHub Actions only, checked weekly, a release must be 7 days old before Dependabot proposes it (`cooldown`), and all action updates come in one pull request (`groups`). The waiting time lets a broken or hijacked release be found and pulled before it reaches the project; one grouped pull request keeps the noise down. It does not touch the project's other dependencies; that is the user's own choice. Grouping applies to version updates; security alerts and security-update pull requests are separate repository settings, not part of this file. Renovate set up only at the organisation level leaves no file in the repo and cannot be seen; the user's answer to the question covers that case.
 
 ## Fixed rules of the skeleton
 

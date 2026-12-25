@@ -1,13 +1,13 @@
 ---
 name: create-ci-workflow
-description: "Create a GitHub Actions CI workflow that runs a project's own checks (tests, lint, type checks, build): analyse the repo for each command and its evidence, ask only what the files cannot settle, show a design table for approval, then write a least-privilege workflow with pinned action versions. Use when a repo needs CI set up. Not for publishing, deployment, or editing or reviewing an existing workflow."
+description: "Create a GitHub Actions CI workflow that runs a project's own checks (tests, lint, type checks, build): analyse the repo for each command and its evidence, ask only what the files cannot settle, show a design table for approval, then write a least-privilege workflow with pinned action versions and, if wanted, a Dependabot config for the actions. Use when a repo needs CI set up. Not for publishing, deployment, or editing or reviewing an existing workflow."
 license: "MIT, except assets/ci-skeleton.yml (BSD-3-Clause, see that file)"
 compatibility: "Needs git and network access to github.com (git ls-remote, no sign-in). The GitHub CLI (gh) helps find the default branch but is optional."
 metadata:
-  version: "0.3.0"
+  version: "0.4.0"
 ---
 
-Create one CI workflow file, normally `.github/workflows/ci.yml`, that runs the checks the project already has. A **check** is a command that answers pass or fail for the code: tests, lint, type checks, build. Publishing and deployment are out of scope; if the user asks for them, note the request in the report and write nothing for it.
+Create one CI workflow file, normally `.github/workflows/ci.yml`, that runs the checks the project already has, and, when the user agrees, `.github/dependabot.yml` so that the pinned actions get update pull requests. A **check** is a command that answers pass or fail for the code: tests, lint, type checks, build. Publishing and deployment are out of scope; if the user asks for them, note the request in the report and write nothing for it.
 
 Reply in the language the user is talking to you in. Run the steps in order. `references/design-rules.md` holds the rules and the reasons behind them; read it before step 1.
 
@@ -23,6 +23,7 @@ Then find every check and its **evidence** (the file and line or section that sh
 - the language and its declared version;
 - the default branch;
 - whether a lockfile or dependency file exists to key a cache on;
+- whether a Dependabot or Renovate config exists (see "Dependabot" in `references/design-rules.md`);
 - the kinds of check the project does not have (see "Missing checks" in `references/design-rules.md`).
 
 A command with no evidence is left out. A command taken only from a tool's config file is an **inferred command** and stays marked as one in every later step.
@@ -44,6 +45,7 @@ Before writing any file, show the user this table and wait for their approval:
 | Item | Content |
 |:---|:---|
 | File | `.github/workflows/ci.yml`, or the name chosen because that file exists (see "When to stop") |
+| Dependabot | create `.github/dependabot.yml`, add the GitHub Actions entry to the existing file (named), or none (and why: declined, Renovate, already covered) |
 | Triggers | `pull_request`; `push` to `<default branch>` |
 | Checks | one row per check: job id, command, evidence, inferred or not |
 | Install | per check: install command and evidence, inferred or not |
@@ -70,7 +72,9 @@ Copy `assets/ci-skeleton.yml` to the file named in the design table, without its
 
 Keep every fixed rule of the skeleton (see "Fixed rules of the skeleton" in `references/design-rules.md`). Add a YAML comment above each inferred command saying it is inferred and from which file.
 
-Done when every row of the design table has its job and every inferred command has its comment.
+If the design table says so, write `assets/dependabot.yml` to `.github/dependabot.yml` without its header block, or add its `github-actions` entry under `updates:` of the existing `dependabot.yml` or `dependabot.yaml` in place, leaving every other line as it is (see "Dependabot" in `references/design-rules.md`).
+
+Done when every row of the design table has its job, every inferred command has its comment, and the Dependabot row is carried out.
 
 ### 5. Check the versions
 
@@ -89,6 +93,7 @@ Report in the conversation (no report file):
 - **Pinning:** the tag-versus-hash trade-off from "Pinning actions" in `references/design-rules.md`, and that the user can ask to switch to hashes.
 - **For you to do:** commit and push the file yourself; add each repository secret the workflow reads, by name; then, in the repository's GitHub settings, make the CI jobs required status checks for merging, since a workflow alone does not block a failing PR; with a matrix, each combination is its own check, so name them all.
 - **Missing checks:** the kinds of check found missing in step 1 (for example no linter), as information only: the skill adds no tool to the project.
+- **Dependabot:** what was done with `dependabot.yml`: created, entry added (to which file), or nothing and why (declined, Renovate, already covered). If the user declined it, say that the pinned actions will not update themselves: new versions, including security fixes, come only when someone edits the tags by hand. If Renovate is used, say that no Dependabot config was written so the two bots do not open duplicate pull requests.
 - **Existing workflows:** if the repo had workflows (none of them checking pull requests), say that they were left unchanged.
 
 Done when the report covers every item above. Stop there: committing and pushing are the user's.
