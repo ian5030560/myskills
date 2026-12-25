@@ -16,6 +16,7 @@ Rules for turning what the analysis found into a CI workflow, with the reason fo
 - [Job order](#job-order)
 - [Run size](#run-size)
 - [Pinning actions](#pinning-actions)
+- [Linting the written files](#linting-the-written-files)
 
 ## When to stop
 
@@ -90,11 +91,13 @@ Ask only what the project's files cannot settle, in one message, before the desi
 
 **Installing for the trial run.** Ask when the environment is not ready for "Trial run": name what is missing and the exact commands that would install it, and where they write (a virtual environment outside the repo for Python, so the user's own packages are left alone; `node_modules/` for Node, and a lockfile too if `npm install` would create one). Recommend yes when everything installs into the project folder or a throwaway environment; otherwise recommend no. This one question needs an explicit yes: an unanswered question or a bare "OK" means no install.
 
+**Running actionlint and zizmor.** Ask when either tool is not installed here (see "Linting the written files"): whether to install it, to run it temporarily, or to skip it. Name the exact commands. Recommend running it temporarily, since that leaves nothing installed but a download cache. Like installing, this needs an explicit answer: an unanswered question or a bare "OK" means skip. When both are installed, do not ask.
+
 **Dependabot.** Ask whether to add Dependabot for the actions, as "Dependabot" below describes: whether to create `.github/dependabot.yml`, or, when that file exists without a GitHub Actions entry, whether to add only that entry. Recommend yes: Dependabot then opens a pull request for each new release of the actions; without it the tags stay where they were written, security fixes included.
 
 **What not to ask.** Anything the files or these rules settle: which checks exist and their commands when the sources agree, the install command (whether to run it here is a question, see above), the default branch, the cache, the triggers, permissions, timeouts, pinning, the file name. The design table shows all of these, and the user can change them there.
 
-**How to ask.** Number the questions. Under each, give the recommended answer and one line on why. End by saying that a question left unanswered takes its recommended answer, and that replying "OK" takes all of them, except installing, which needs a yes. When there is nothing to ask, say nothing about questions and go on to the trial run.
+**How to ask.** Number the questions. Under each, give the recommended answer and one line on why. End by saying that a question left unanswered takes its recommended answer, and that replying "OK" takes all of them, except installing and running the two workflow linters, which need an explicit answer. When the reply leaves either of those at no, say so before going on, and that the user can still say yes. When there is nothing to ask, say nothing about questions and go on to the trial run.
 
 Answers change the design table and the workflow:
 
@@ -237,3 +240,34 @@ git ls-remote --tags --refs https://github.com/<owner>/<repo>
 Keep only tags of the form `vX.Y.Z` (drop pre-releases such as `-beta`), sort them by version and take the highest.
 
 Why full tags: they are readable, Dependabot sends security alerts for actions referenced by version, and every upgrade arrives as a reviewable PR. A tag can still be moved by the action's author. Commit hashes protect against that and are the stronger choice. Tags are the default because readability and Dependabot alerts were judged worth more. The report states this trade-off so the user can choose hashes instead.
+
+## Linting the written files
+
+After writing, check the written files with two tools: actionlint for syntax, expressions and runner labels, on the workflow file only (it does not read Dependabot configs); zizmor for security problems, on the workflow file and any Dependabot config written or changed.
+
+**Finding and running them.** Probe with `actionlint -version` and `zizmor --version`. A tool that is missing can be run temporarily, without installing it:
+
+```
+uvx --from actionlint-py actionlint <files>
+uvx zizmor --offline <files>
+```
+
+`uvx` (from uv) downloads the tool into its cache and runs it. Without uv, Docker works too, from the repo root. In bash on Linux or macOS:
+
+```
+docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:latest <files>
+docker run --rm -v "$PWD:/repo" -w /repo ghcr.io/zizmorcore/zizmor:latest --offline <files>
+```
+
+On Windows the mount needs a Windows path. In Git Bash, turn off its path conversion and use `pwd -W`: `MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W):/repo" -w /repo <image> <args>`. Otherwise Git Bash rewrites `/repo` into a Windows path and Docker refuses it, or `$PWD` mounts an empty folder. In PowerShell, use `-v "${PWD}:/repo"`.
+
+ Use whichever the user agreed to in the questions. If they declined, or nothing can run the tool, mark it "not checked: <why>" and go on; a missing tool never stops the skill. Run zizmor with `--offline`: its online audits need a GitHub token and look beyond the written files.
+
+**Reading the results.** actionlint exits with 0 when it finds nothing and 1 when it finds problems. It also checks `run:` scripts with shellcheck when shellcheck is installed; say whether it was. zizmor exits with 0 when it finds nothing and with 11 to 14 when it has findings (11 for the lowest severity, 14 for high), so a non-zero exit alone is not an error: read the findings. Tool errors are exit codes 2 and 3 from actionlint, and 1 to 3 from zizmor; report them as "not checked" with the message.
+
+**The expected finding.** zizmor's default policy wants every action pinned to a commit hash, so each `uses:` with a version tag gives an `unpinned-uses` finding (severity high). That is the trade-off "Pinning actions" chose. Label these findings "known: version tags by design", point to the Pinning item of the report for the trade-off, and fix nothing for them.
+
+**Other findings.** Every other finding in the lines the skill wrote is a real problem: fix it there and run both tools again, until only the expected findings remain. Report each fix. Findings in lines the skill did not write (the user's own entries in an existing `dependabot.yml`) are reported, not fixed. If a fix would change what the user approved in the design table (a trigger, a check, a permission), show the finding and the change and ask before making it; if the user declines, leave the finding and report it as it stands. If a finding cannot be fixed after three rounds, stop fixing and report it as it stands.
+
+**Nothing added to the project.** Never add `.github/actionlint.yaml`, a `zizmor.yml`, an `# zizmor: ignore[...]` comment, or any other setting that silences a finding: a loosened rule left in the project would hide later problems from the user. The tools' results go only in the report.
+

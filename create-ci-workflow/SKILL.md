@@ -1,10 +1,10 @@
 ---
 name: create-ci-workflow
-description: "Create a GitHub Actions CI workflow that runs a project's own checks (tests, lint, type checks, build): analyse the repo for each command and its evidence, ask only what the files cannot settle, try the commands locally, show a design table for approval, then write a least-privilege workflow with pinned action versions and, if wanted, a Dependabot config for the actions. Use when a repo needs CI set up. Not for publishing, deployment, or editing or reviewing an existing workflow."
+description: "Create a GitHub Actions CI workflow that runs a project's own checks (tests, lint, type checks, build): analyse the repo for each command and its evidence, ask only what the files cannot settle, try the commands locally, show a design table for approval, then write a least-privilege workflow with pinned action versions and, if wanted, a Dependabot config for the actions, and check the written files with actionlint and zizmor. Use when a repo needs CI set up. Not for publishing, deployment, or editing or reviewing an existing workflow."
 license: "MIT, except assets/ci-skeleton.yml (BSD-3-Clause, see that file)"
-compatibility: "Needs git and network access to github.com (git ls-remote, no sign-in). The GitHub CLI (gh) helps find the default branch but is optional."
+compatibility: "Needs git and network access to github.com (git ls-remote, no sign-in). The GitHub CLI (gh) helps find the default branch but is optional. actionlint and zizmor are used if installed, or run temporarily with the user's consent (for example with uvx)."
 metadata:
-  version: "0.6.0"
+  version: "0.7.0"
 ---
 
 Create one CI workflow file, normally `.github/workflows/ci.yml`, that runs the checks the project already has, and, when the user agrees, `.github/dependabot.yml` so that the pinned actions get update pull requests. A **check** is a command that answers pass or fail for the code: tests, lint, type checks, build. Publishing and deployment are out of scope; if the user asks for them, note the request in the report and write nothing for it.
@@ -26,6 +26,7 @@ Then find every check and its **evidence** (the file and line or section that sh
 - the default branch;
 - whether a lockfile or dependency file exists to key a cache on;
 - whether each check's tools and the project's dependencies are already installed here (see "Trial run" in `references/design-rules.md`);
+- whether actionlint and zizmor are installed here (see "Linting the written files" in `references/design-rules.md`);
 - whether a Dependabot or Renovate config exists (see "Dependabot" in `references/design-rules.md`);
 - the kinds of check the project does not have (see "Missing checks" in `references/design-rules.md`).
 
@@ -37,7 +38,7 @@ Done when every check the project's files mention has a command and evidence, or
 
 ### 2. Ask
 
-Ask what the analysis could not settle, following "Questions" in `references/design-rules.md`. If the environment is not ready for step 3, ask in the same message whether you may install what is missing (see "Installing for the trial run"). If there is nothing to ask, go straight to step 3.
+Ask what the analysis could not settle, following "Questions" in `references/design-rules.md`. If the environment is not ready for step 3, ask in the same message whether you may install what is missing (see "Installing for the trial run"); likewise, if actionlint or zizmor is missing, ask how to run it (see "Running actionlint and zizmor"). If there is nothing to ask, go straight to step 3.
 
 Done when the user has answered.
 
@@ -89,11 +90,12 @@ If the design table says so, write `assets/dependabot.yml` to `.github/dependabo
 
 Done when every row of the design table has its job, every inferred command has its comment, and the Dependabot row is carried out.
 
-### 6. Check the versions
+### 6. Verify and lint the written files
 
-For every `uses:` line in the written file, run `git ls-remote --tags --refs` on the action's repo again and confirm the tag exists and is still the highest full version tag. Fix any that is not, and say so in the report.
+1. For every `uses:` line in the written files, run `git ls-remote --tags --refs` on the action's repo again and confirm the tag exists and is still the highest full version tag. Fix any that is not.
+2. Run actionlint and zizmor on the files "Linting the written files" in `references/design-rules.md` names, the way the user agreed in step 2. Fix every finding except the expected `unpinned-uses` in the lines you wrote, and run them again; add no config file or ignore comment for either tool.
 
-Done when every `uses:` line has been checked.
+Done when every `uses:` line has been checked, and each tool has passed, has only the expected `unpinned-uses` findings, has findings left that the rules say to report as they stand, or is marked not checked with the reason.
 
 ### 7. Report
 
@@ -102,6 +104,7 @@ Report in the conversation (no report file):
 - **Files written:** the path of each file.
 - **Checks:** each job with its command and evidence. List inferred commands separately.
 - **Verified:** which action tags were checked against `git ls-remote`.
+- **Lint:** actionlint's and zizmor's results, each with its version, or "not checked" and why; what was fixed after their findings; findings left as they stand, with the reason; and zizmor's `unpinned-uses` findings labelled as known and by design (see "Linting the written files").
 - **Trial run:** each check's result from step 3: passed, failed (with the key lines of its output) or not run (with the reason), the local version and OS it ran on, and any file the trial run left in the project.
 - **Not verified:** the checks not run in step 3; a local pass on another language version or OS than the workflow's; and the workflow itself, which has not run on GitHub yet, so runner-specific failures can only show up there.
 - **Pinning:** the tag-versus-hash trade-off from "Pinning actions" in `references/design-rules.md`, and that the user can ask to switch to hashes.
