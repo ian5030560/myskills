@@ -4,7 +4,7 @@ description: "Create a GitHub Actions CI workflow that runs a project's own chec
 license: "MIT, except assets/ci-skeleton.yml (BSD-3-Clause, see that file)"
 compatibility: "Needs git and network access to github.com (git ls-remote, no sign-in). The GitHub CLI (gh) helps find the default branch but is optional. actionlint and zizmor are used if installed, or run temporarily with the user's consent (for example with uvx)."
 metadata:
-  version: "0.7.0"
+  version: "0.8.0"
 ---
 
 Create one CI workflow file, normally `.github/workflows/ci.yml`, that runs the checks the project already has, and, when the user agrees, `.github/dependabot.yml` so that the pinned actions get update pull requests. A **check** is a command that answers pass or fail for the code: tests, lint, type checks, build. Publishing and deployment are out of scope; if the user asks for them, note the request in the report and write nothing for it.
@@ -27,6 +27,7 @@ Then find every check and its **evidence** (the file and line or section that sh
 - whether a lockfile or dependency file exists to key a cache on;
 - whether each check's tools and the project's dependencies are already installed here (see "Trial run" in `references/design-rules.md`);
 - whether actionlint and zizmor are installed here (see "Linting the written files" in `references/design-rules.md`);
+- whether `.github/workflows/actions.lock` exists (see "Pinning actions" in `references/design-rules.md`);
 - whether a Dependabot or Renovate config exists (see "Dependabot" in `references/design-rules.md`);
 - the kinds of check the project does not have (see "Missing checks" in `references/design-rules.md`).
 
@@ -65,11 +66,11 @@ Before writing any file, show the user this table and wait for their approval:
 | Services and secrets | per check: each service container or secret it uses, or "none" |
 | Cache | on (keyed on which file) or off (and why) |
 | Permissions | none at top level; `contents: read` per job |
-| Pinning | full version tags (`@vX.Y.Z`), with each action's tag |
+| Pinning | full version tags (`@vX.Y.Z`), with each action's tag, and that the user may switch to commit hashes; with `actions.lock`, that it will cover them once rerun |
 | Trial run | per check: passed, failed or not run, with the local version and OS |
 | Left out | each documented command not used, with the reason |
 
-Look up each action's latest full version tag before showing the table (see "Pinning actions" in `references/design-rules.md`).
+Look up each action's latest full version tag before showing the table (see "Pinning actions" in `references/design-rules.md`). If the user switches to commit hashes, look up each hash and show it in the updated table.
 
 If a check failed, show its output above the table and say that approving the table means writing the workflow anyway (the other choices are in "No hiding" under "Trial run"). If the user asks for changes, update the table and show it again. Done when the user approves the table; until then, no file is written.
 
@@ -82,7 +83,7 @@ Copy `assets/ci-skeleton.yml` to the file named in the design table, without its
 - add the language setup and install steps from the table, and the cache only if the table turns it on;
 - add the sub-project folders (`working-directory` or a workspace flag), `needs:` and the artifact steps from the table, as "Monorepos" and "Job order" in `references/design-rules.md` describe;
 - add the matrix, service containers and secrets from the table, as "Questions" in `references/design-rules.md` describes;
-- write the action tags from the table.
+- write each `uses:` as the table pins it: `@vX.Y.Z`, or `@<commit hash> # vX.Y.Z`.
 
 Keep every fixed rule of the skeleton (see "Fixed rules of the skeleton" in `references/design-rules.md`). Add a YAML comment above each inferred command saying it is inferred and from which file.
 
@@ -92,10 +93,10 @@ Done when every row of the design table has its job, every inferred command has 
 
 ### 6. Verify and lint the written files
 
-1. For every `uses:` line in the written files, run `git ls-remote --tags --refs` on the action's repo again and confirm the tag exists and is still the highest full version tag. Fix any that is not.
-2. Run actionlint and zizmor on the files "Linting the written files" in `references/design-rules.md` names, the way the user agreed in step 2. Fix every finding except the expected `unpinned-uses` in the lines you wrote, and run them again; add no config file or ignore comment for either tool.
+1. For every `uses:` line in the written files, run `git ls-remote` on the action's repo again (see "Pinning actions") and confirm the tag (in the ref, or in the comment after a hash) exists and is still the highest full version tag, and that a commit hash is that tag's commit. Fix any that is not.
+2. Run actionlint and zizmor on the files "Linting the written files" in `references/design-rules.md` names, the way the user agreed in step 2. Fix every finding in the lines you wrote except the expected ones, and run them again; add no config file or ignore comment for either tool.
 
-Done when every `uses:` line has been checked, and each tool has passed, has only the expected `unpinned-uses` findings, has findings left that the rules say to report as they stand, or is marked not checked with the reason.
+Done when every `uses:` line has been checked, and each tool has passed, has only the expected findings, has findings left that the rules say to report as they stand, or is marked not checked with the reason.
 
 ### 7. Report
 
@@ -103,14 +104,14 @@ Report in the conversation (no report file):
 
 - **Files written:** the path of each file.
 - **Checks:** each job with its command and evidence. List inferred commands separately.
-- **Verified:** which action tags were checked against `git ls-remote`.
-- **Lint:** actionlint's and zizmor's results, each with its version, or "not checked" and why; what was fixed after their findings; findings left as they stand, with the reason; and zizmor's `unpinned-uses` findings labelled as known and by design (see "Linting the written files").
+- **Verified:** which action tags (and commit hashes against their version comments) were checked against `git ls-remote`.
+- **Lint:** actionlint's and zizmor's results, each with its version, or "not checked" and why; what was fixed after their findings; findings left as they stand, with the reason; and zizmor's expected findings labelled as known (see "Linting the written files").
 - **Trial run:** each check's result from step 3: passed, failed (with the key lines of its output) or not run (with the reason), the local version and OS it ran on, and any file the trial run left in the project.
 - **Not verified:** the checks not run in step 3; a local pass on another language version or OS than the workflow's; and the workflow itself, which has not run on GitHub yet, so runner-specific failures can only show up there.
-- **Pinning:** the tag-versus-hash trade-off from "Pinning actions" in `references/design-rules.md`, and that the user can ask to switch to hashes.
-- **For you to do:** commit and push the file yourself; add each repository secret the workflow reads, by name; then, in the repository's GitHub settings, make the CI jobs required status checks for merging, since a workflow alone does not block a failing PR; with a matrix, each combination is its own check, so name them all.
+- **Pinning:** the form written, the tag-versus-hash trade-off from "Pinning actions" in `references/design-rules.md`, and that the user can ask to switch to the other form. With `actions.lock`, add that the lockfile does not cover the new workflow until `gh actions-lock` is rerun.
+- **For you to do:** with `actions.lock`, rerun `gh actions-lock` and commit the lockfile with the workflow (see "Pinning actions"); commit and push the file yourself; add each repository secret the workflow reads, by name; then, in the repository's GitHub settings, make the CI jobs required status checks for merging, since a workflow alone does not block a failing PR; with a matrix, each combination is its own check, so name them all.
 - **Missing checks:** the kinds of check found missing in step 1 (for example no linter), as information only: the skill adds no tool to the project.
-- **Dependabot:** what was done with `dependabot.yml`: created, entry added (to which file), or nothing and why (declined, Renovate, already covered). If the user declined it, say that the pinned actions will not update themselves: new versions, including security fixes, come only when someone edits the tags by hand. If Renovate is used, say that no Dependabot config was written so the two bots do not open duplicate pull requests.
+- **Dependabot:** what was done with `dependabot.yml`: created, entry added (to which file), or nothing and why (declined, Renovate, already covered). If the user declined it, say that the pinned actions will not update themselves: new versions, including security fixes, come only when someone edits the pins by hand. If Renovate is used, say that no Dependabot config was written so the two bots do not open duplicate pull requests.
 - **Existing workflows:** if the repo had workflows (none of them checking pull requests), say that they were left unchanged.
 
 Done when the report covers every item above. Stop there: committing and pushing are the user's.

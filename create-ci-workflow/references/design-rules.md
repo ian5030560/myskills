@@ -66,7 +66,7 @@ Install steps follow the same rule. Use the install command the evidence gives; 
 
 When several commands are listed for one kind of check (for example one test command per sub-folder), each is its own check and gets its own job. One documented command that chains several tools (`"test": "xo && ava && tsd"`) stays one job: splitting it would write commands the project does not document. Commands that differ only by language version (for example tox environments `py3.12`, `py3.13`) are one check run on several versions: they are a question about versions, and the chosen version goes into the command (for example `tox run -e py${{ matrix.python }}`).
 
-Read the language version from the project's own files. A file that names exactly one version settles it: `.python-version`, `.nvmrc`, `.node-version`, `.tool-versions`, the `go` line of `go.mod`, `rust-toolchain.toml`. A range that contains that version changes nothing; a list of versions, or a range that leaves it out, makes it a question, with the single version as the recommended answer. Files that give a range or a list only hint at it: `requires-python` or `python_requires`, `engines` in `package.json`, version classifiers, a `tox.ini` or `noxfile.py` version list. A range, a list, or no version at all is a question about versions (see "Questions"); its recommended answer is one version, the newest stable release that every hint allows (inside the range and, when a list is given too, not above its highest entry), or the newest stable release when nothing is declared, written out as major and minor (for example `"3.14"`, not `"3.x"`). Find the newest stable release from the versions the setup action can install: for Python and Node, `git ls-remote --tags --refs` on `actions/python-versions` or `actions/node-versions`, skipping tags that contain `alpha`, `beta` or `rc`.
+Read the language version from the project's own files. A file that names exactly one version settles it: `.python-version`, `.nvmrc`, `.node-version`, `.tool-versions`, the `go` line of `go.mod`, `rust-toolchain.toml`. A range that contains that version changes nothing; a list of versions, or a range that leaves it out, makes it a question, with the single version as the recommended answer. Files that give a range or a list only hint at it: `requires-python` or `python_requires`, `engines` in `package.json`, version classifiers, a `tox.ini` or `noxfile.py` version list. A range, a list, or no version at all is a question about versions (see "Questions"); its recommended answer is one version, the newest stable release that every hint allows (inside the range and, when a list is given too, not above its highest entry), or the newest stable release when nothing is declared, written to the precision the language usually pins (major and minor for Python, for example `"3.14"`; major alone for Node, for example `"24"`; never `"3.x"`). Find the newest stable release from the versions the setup action can install: for Python and Node, `git ls-remote --tags --refs` on `actions/python-versions` or `actions/node-versions`, skipping tags that contain `alpha`, `beta` or `rc`.
 
 Find the default branch with `git symbolic-ref --short refs/remotes/origin/HEAD` (strip the `origin/` prefix) or `gh repo view --json defaultBranchRef`. With neither available, use the current branch name of the main checkout and mark it as a guess in the design table. An answer that is clearly not a default branch (a feature branch, because `origin` is a local clone or worktree whose checked-out branch is reported) counts as unavailable: prefer `main` or `master` if `origin` has that branch, and mark it as a guess too.
 
@@ -93,7 +93,7 @@ Ask only what the project's files cannot settle, in one message, before the desi
 
 **Running actionlint and zizmor.** Ask when either tool is not installed here (see "Linting the written files"): whether to install it, to run it temporarily, or to skip it. Name the exact commands. Recommend running it temporarily, since that leaves nothing installed but a download cache. Like installing, this needs an explicit answer: an unanswered question or a bare "OK" means skip. When both are installed, do not ask.
 
-**Dependabot.** Ask whether to add Dependabot for the actions, as "Dependabot" below describes: whether to create `.github/dependabot.yml`, or, when that file exists without a GitHub Actions entry, whether to add only that entry. Recommend yes: Dependabot then opens a pull request for each new release of the actions; without it the tags stay where they were written, security fixes included.
+**Dependabot.** Ask whether to add Dependabot for the actions, as "Dependabot" below describes: whether to create `.github/dependabot.yml`, or, when that file exists without a GitHub Actions entry, whether to add only that entry. Recommend yes: Dependabot then opens a pull request for each new release of the actions; without it the pins stay where they were written, security fixes included.
 
 **What not to ask.** Anything the files or these rules settle: which checks exist and their commands when the sources agree, the install command (whether to run it here is a question, see above), the default branch, the cache, the triggers, permissions, timeouts, pinning, the file name. The design table shows all of these, and the user can change them there.
 
@@ -197,7 +197,7 @@ A repo is a monorepo when it holds several sub-projects, each with its own manif
 
 Jobs run in parallel. Add `needs:` only when a check uses a file another job produces, for example end-to-end tests that run against the build output, or a type check that needs generated code. Order alone ("lint before tests") is no reason: it makes the run longer and hides the later check's result when the earlier one fails.
 
-When one job needs another's output, pass it as an artifact: the producing job uploads it with `actions/upload-artifact`, and the waiting job has `needs: <job id>` and downloads it with `actions/download-artifact`, both at their latest full version tags. If the output is cheap to make, build it inside the waiting job instead and keep the jobs parallel; say which in the design table. When the producing job fails, the waiting job is skipped, not failed, so both must be required checks.
+When one job needs another's output, pass it as an artifact: the producing job uploads it with `actions/upload-artifact`, and the waiting job has `needs: <job id>` and downloads it with `actions/download-artifact`, both pinned like the other actions (see "Pinning actions"). If the output is cheap to make, build it inside the waiting job instead and keep the jobs parallel; say which in the design table. When the producing job fails, the waiting job is skipped, not failed, so both must be required checks.
 
 Example: the docs say `npm run build`, then `npm run test:e2e` against `dist/`:
 
@@ -229,7 +229,7 @@ Count the job runs per push: jobs, times matrix combinations. Above 20, warn in 
 
 ## Pinning actions
 
-Reference every action by its latest **full version tag** (`@vX.Y.Z`), never a major tag (`@vX`) or a branch.
+Pin every action to its latest **full version tag** (`@vX.Y.Z`), or, when the user chooses, to that tag's commit hash; never to a major tag (`@vX`) or a branch.
 
 Find the latest tag without signing in:
 
@@ -239,7 +239,26 @@ git ls-remote --tags --refs https://github.com/<owner>/<repo>
 
 Keep only tags of the form `vX.Y.Z` (drop pre-releases such as `-beta`), sort them by version and take the highest.
 
-Why full tags: they are readable, Dependabot sends security alerts for actions referenced by version, and every upgrade arrives as a reviewable PR. A tag can still be moved by the action's author. Commit hashes protect against that and are the stronger choice. Tags are the default because readability and Dependabot alerts were judged worth more. The report states this trade-off so the user can choose hashes instead.
+**Tags against commit hashes.**
+
+| | Full version tag | Commit hash with version comment |
+|:---|:---|:---|
+| Readability | the version is the reference | a 40-character hash, the version only in a comment |
+| Vulnerability alerts | Dependabot alerts cover it | none: alerts cover only actions referenced by version |
+| Being re-pointed | the action's author, or whoever takes over the repo, can move the tag to other code | the hash always names the same code |
+| Upgrades | a reviewable Dependabot PR | the same; Dependabot also updates a comment on the same line |
+
+Tags are the default because readability and Dependabot alerts were judged worth more. Hashes are the stronger protection. The report states this trade-off, and the user can switch in the design table or ask afterwards. A switch asked for after the files are written changes only the `uses:` lines the skill wrote, then repeats the version check and lint of the written files.
+
+**Commit hashes.** Write `uses: <owner>/<repo>@<40-character hash> # vX.Y.Z`, with the comment on the same line. Get the hash from the tag:
+
+```
+git ls-remote --tags https://github.com/<owner>/<repo> 'refs/tags/vX.Y.Z' 'refs/tags/vX.Y.Z^{}'
+```
+
+(no `--refs`, which hides the second line). An annotated tag prints two lines: take the `^{}` one, the commit; the other is the tag object and does not work. A lightweight tag prints one line: take it. After writing, run this again for every `uses:` and compare, hash and comment. Do not rely on zizmor for this: its offline run does not flag a wrong version comment.
+
+**An existing `actions.lock`.** `.github/workflows/actions.lock` is GitHub's workflow dependency lockfile, generated by the `gh actions-lock` extension; it records the commit behind each `uses:`. When the repo has one, keep using it: write tags as usual (hashes only if the user asks), and tell the user in "For you to do" to run `gh actions-lock` (install: `gh extension install github/gh-actions-lock`), then commit the lockfile together with the new workflow, since a new workflow is not locked until then. Never edit the lockfile by hand and never run `gh actions-lock` yourself: it signs in to GitHub with the user's account and rewrites files they did not ask about. In a repo without one, neither create `actions.lock` nor recommend it.
 
 ## Linting the written files
 
@@ -265,7 +284,7 @@ On Windows the mount needs a Windows path. In Git Bash, turn off its path conver
 
 **Reading the results.** actionlint exits with 0 when it finds nothing and 1 when it finds problems. It also checks `run:` scripts with shellcheck when shellcheck is installed; say whether it was. zizmor exits with 0 when it finds nothing and with 11 to 14 when it has findings (11 for the lowest severity, 14 for high), so a non-zero exit alone is not an error: read the findings. Tool errors are exit codes 2 and 3 from actionlint, and 1 to 3 from zizmor; report them as "not checked" with the message.
 
-**The expected finding.** zizmor's default policy wants every action pinned to a commit hash, so each `uses:` with a version tag gives an `unpinned-uses` finding (severity high). That is the trade-off "Pinning actions" chose. Label these findings "known: version tags by design", point to the Pinning item of the report for the trade-off, and fix nothing for them.
+**The expected finding.** zizmor's default policy wants every action pinned to a commit hash, so each `uses:` with a version tag gives an `unpinned-uses` finding (severity high). When the user kept tags, that is the trade-off "Pinning actions" chose: label these findings "known: version tags by design", point to the Pinning item of the report for the trade-off, and fix nothing for them. With an existing `actions.lock`, label them "known: locked once you rerun `gh actions-lock`" instead. With commit hashes there is no expected finding: an `unpinned-uses` finding is a real one.
 
 **Other findings.** Every other finding in the lines the skill wrote is a real problem: fix it there and run both tools again, until only the expected findings remain. Report each fix. Findings in lines the skill did not write (the user's own entries in an existing `dependabot.yml`) are reported, not fixed. If a fix would change what the user approved in the design table (a trigger, a check, a permission), show the finding and the change and ask before making it; if the user declines, leave the finding and report it as it stands. If a finding cannot be fixed after three rounds, stop fixing and report it as it stands.
 
