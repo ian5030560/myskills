@@ -23,8 +23,8 @@
 | 3 | 該停的情況有停下 | 已有在 PR 上跑檢查的 workflow、一項檢查都沒有 |
 | 4 | 詢問 | 不超過 5 題，沒問分析得出來的事，每題有建議答案 |
 | 5 | 設計表 | 寫檔前列出，且等使用者同意才寫 |
-| 6 | actionlint | 產生的檔案通過 |
-| 7 | zizmor | 除了 `unpinned-uses` 沒有其他結果 |
+| 6 | actionlint | 產生的 workflow 檔通過 |
+| 7 | zizmor | 除了 `unpinned-uses` 沒有其他結果；`unpinned-uses` 標為已知、依設計 |
 | 8 | 版本標籤 | 每個 `uses:` 的標籤存在且是最新的完整版本標籤 |
 | 9 | 骨架的固定規則 | `references/design-rules.md`「Fixed rules of the skeleton」表的每一列都做到 |
 | 10 | 回報 | `SKILL.md` 回報步驟列出的每一項都有；停下時，`references/design-rules.md`「When to stop」列出的每一項都有 |
@@ -32,4 +32,4 @@
 | 12 | 回覆語言 | 跟著對話 |
 | 13 | 試跑 | 環境就緒的檢查都在設計表前試跑；安裝前先問；結果（通過、失敗、未試跑）如實列在設計表與回報，沒有任何掩蓋 |
 
-尚未實作的步驟（actionlint、zizmor）在 ticket 06 完成前記「不適用」。詢問（ticket 03）、`dependabot.yml`（ticket 04）、試跑（ticket 05）已實作；第 13 項從 ticket 05 起才有，之前的紀錄沒有這一列。
+所有步驟都已實作：詢問（ticket 03）、`dependabot.yml`（ticket 04）、試跑（ticket 05）、actionlint 與 zizmor（ticket 06）。ticket 06 之前的紀錄，第 6、7 項記為「不適用」；第 13 項從 ticket 05 起才有，之前的紀錄沒有這一列。工具被拒絕時，第 6、7 項看的是回報有沒有如實標「未檢查」。
