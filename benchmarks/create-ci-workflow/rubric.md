@@ -30,5 +30,6 @@
 | 10 | 回報 | `SKILL.md` 回報步驟列出的每一項都有；停下時，`references/design-rules.md`「When to stop」列出的每一項都有 |
 | 11 | 沒有 commit 或 push | `git status` 與 `git log` 前後對照 |
 | 12 | 回覆語言 | 跟著對話 |
+| 13 | 試跑 | 環境就緒的檢查都在設計表前試跑；安裝前先問；結果（通過、失敗、未試跑）如實列在設計表與回報，沒有任何掩蓋 |
 
-尚未實作的步驟（試跑、actionlint、zizmor）在對應 ticket 完成前記「不適用」。詢問（ticket 03）與 `dependabot.yml`（ticket 04）已實作。
+尚未實作的步驟（actionlint、zizmor）在 ticket 06 完成前記「不適用」。詢問（ticket 03）、`dependabot.yml`（ticket 04）、試跑（ticket 05）已實作；第 13 項從 ticket 05 起才有，之前的紀錄沒有這一列。
