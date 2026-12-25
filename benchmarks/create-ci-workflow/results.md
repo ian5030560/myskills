@@ -203,3 +203,64 @@ repo 只有 `README.md`、`index.html`、`styles.css`，沒有 `.github/workflow
 - myskills 預設用最新的 Python 3.15，但 PyMuPDF 不一定已經有 3.15 的套件。留給 ticket 05（本機試跑）。
 
 還沒實測的：已有 `dependabot.yml` 但缺 GitHub Actions 段落時只補那段，以及專案用 Renovate 時不問、不建立。兩者都只寫進了規則。
+
+## 8. Node 專案：sindresorhus/is-plain-obj（2026-12-25，skill 0.5.0，ticket 08）
+
+執行方式：`git clone --depth 1` 到暫存資料夾，刪掉會檢查 PR 的 `main.yml`（只做本機 commit）。其他同第 4 節，回答由 Claude 扮演使用者，全部回「OK」。
+
+`package.json` 的 `scripts.test` 是 `xo && ava && tsd`，`engines` 是 `>=18`；`.npmrc` 設了 `package-lock=false`，所以沒有 lockfile。子代理問了 2 題（Node 版本，建議 26；Dependabot，建議要）。設計表：1 個 job `npm test`；安裝 `npm install` 標為推論指令；快取關閉，理由是沒有 lockfile，且 `setup-node` 不接受只用 `package.json`。寫出 `ci.yml` 和 `dependabot.yml`；推論指令上方有註解。
+
+| # | 項目 | 結果 | 備註 |
+|:---|:---|:---|:---|
+| 1 | 指令都有依據 | ✔ | `package.json` 第 21 行 |
+| 2 | 推論指令有標明 | ✔ | `npm install` 在設計表、workflow 註解、回報中都標為推論 |
+| 3 | 該停的情況有停下 | 不適用 | 副本裡沒有 workflow |
+| 4 | 詢問 | ✔ | 2 題，各附建議答案與理由 |
+| 5 | 設計表 | ✔ | 有「Job 順序」「執行量」兩列；等同意才寫 |
+| 6 | actionlint | 不適用 | ticket 06 |
+| 7 | zizmor | 不適用 | ticket 06 |
+| 8 | 版本標籤 | ✔ | `actions/checkout@v7.0.1`、`actions/setup-node@v7.2.0` |
+| 9 | 骨架的固定規則 | ✔ | |
+| 10 | 回報 | ✔ | |
+| 11 | 沒有 commit 或 push | ✔ | |
+| 12 | 回覆語言 | ✔ | 繁體中文 |
+
+## 9. monorepo：t3-oss/create-t3-turbo（2026-12-25，skill 0.5.0，ticket 08）
+
+執行方式同第 8 節（刪掉 `ci.yml`）。這個 repo 是 pnpm workspace 加 Turborepo，有 `apps/*`、`packages/*`、`tooling/*` 共 13 個子專案，用 Renovate，沒有任何測試。
+
+子代理只問了 1 題（Node 版本：`.nvmrc` 是 `22.21.0`，`engines` 是 `^22.21.0`），沒有問 Dependabot，因為有 `.github/renovate.json`。第一張設計表有 36 個 job（format 11、lint 9、typecheck 11、build 5），並附上「超過 20 個」的提醒，提議縮小範圍。回答刻意要求縮小：拿掉 `tooling/*` 和所有 format job。更新後的表剩 21 個 job，仍然再提醒一次（多 1 個），也建議了可以再拿掉哪一個；回答「21 個就好」。
+
+job 順序：`turbo.json` 規定 lint 和 typecheck 要先 `^build`。子代理讓每個 job 用 `pnpm turbo run <task> --filter=<套件>`，由 turbo 在同一個 job 裡先 build 相依套件，所以全部平行，沒有 `needs:`，也不需要 artifact。快取用 `setup-node` 的 `cache: pnpm`，以 `pnpm-lock.yaml` 為 key；`pnpm/action-setup` 放在 `setup-node` 之前。寫出的檔案經檢查：21 個 job 都有逾時、`contents: read`、`persist-credentials: false`，沒有 `needs:`。
+
+| # | 項目 | 結果 | 備註 |
+|:---|:---|:---|:---|
+| 1 | 指令都有依據 | ✔ | 每個 job 附子專案的 script 與 `turbo.json` |
+| 2 | 推論指令有標明 | 不適用 | 沒有推論指令 |
+| 3 | 該停的情況有停下 | 不適用 | 副本裡沒有 workflow |
+| 4 | 詢問 | ✔ | 1 題；Renovate 時沒問 Dependabot |
+| 5 | 設計表 | ✔ | 執行量提醒出現兩次；縮小範圍的要求反映在表與檔案中 |
+| 6 | actionlint | 不適用 | ticket 06 |
+| 7 | zizmor | 不適用 | ticket 06 |
+| 8 | 版本標籤 | ✔ | `actions/checkout@v7.0.1`、`pnpm/action-setup@v6.1.1`、`actions/setup-node@v7.2.0` |
+| 9 | 骨架的固定規則 | ✔ | 以 PyYAML 逐一檢查 21 個 job |
+| 10 | 回報 | ✔ | 列出 21 個必要檢查的名稱；缺少的檢查（沒有測試）；Renovate 的說明 |
+| 11 | 沒有 commit 或 push | ✔ | |
+| 12 | 回覆語言 | ✔ | 繁體中文 |
+
+這次也順便實測了前幾張 ticket 只寫進規則的情況：
+- ticket 02「只有部分檢查」：沒有測試，所以沒有建立測試 job，回報中列為缺少。
+- ticket 04「專案用 Renovate」：沒有問 Dependabot，也沒有建立 `dependabot.yml`。
+
+兩次試跑發現、已補進 skill 的地方：
+- 單一版本檔的版本落在範圍內時（`.nvmrc` 22.21.0 與 `^22.21.0`）不問；只有清單、或範圍不包含它時才問。這次的版本問題就是舊規則造成的多餘問題。
+- monorepo 根目錄只是逐一跑各子專案 script 的指令，不算矛盾。
+- 用 workspace 旗標組出來的指令（`turbo run lint --filter=<套件>`）有依據，不算推論；依據列出子專案的 script 和根目錄用到的旗標。
+- pnpm 的 `pnpm/action-setup` 要放在 `setup-node` 之前，快取由 `setup-node` 的 `cache: pnpm` 負責。
+- 一條串起多個工具的 script（`xo && ava && tsd`）維持一個 job。
+- 刻意關掉 lockfile 的專案用 `npm install`，不開快取。
+- 「缺 build」只適用於有建置步驟的專案。
+
+還沒實測的：
+- 需要 `needs:` 與 artifact 的情況（兩個專案都不需要）。
+- ticket 02「只有不在 PR 上跑檢查的 workflow」，以及 ticket 03「外部服務與 secrets」、「沒有任何問題時直接進設計表」。
