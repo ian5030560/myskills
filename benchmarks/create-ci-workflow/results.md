@@ -92,3 +92,66 @@ repo 只有 `README.md`、`index.html`、`styles.css`，沒有 `.github/workflow
 還沒實測的：
 - 只有不在 PR 上跑檢查的 workflow 時照常新增，`ci.yml` 已被占用時改名。
 - 只有部分檢查時，在回報中列出缺少的種類。這兩項目前只寫進規則，等 ticket 08 實測 monorepo 和 Node 專案時，再找合適的 repo 驗證。
+
+## 4. 多版本線索：pallets/itsdangerous（2026-12-25，skill 0.3.0 修正前與修正後各一次，ticket 03）
+
+執行方式：`git clone --depth 1` 到暫存資料夾。為了不讓 skill 停下，在這份副本裡刪掉會檢查 PR 的 `tests.yaml` 和 `pre-commit.yaml`（只做本機 commit），留下排程的 `lock.yaml` 和推 tag 才跑的 `publish.yaml`，所以也順便測到 ticket 02 的「其他 workflow」。子代理的執行方式同第 1 節；詢問與設計表兩處由代理人（Claude）扮演使用者回答。
+
+專案的線索：`requires-python = ">=3.10"`、tox `env_list` 列出 `py3.10`–`py3.13` 和 `pypy311`、`OS Independent`。子代理只問了一題（版本與作業系統），建議只跑 3.13，原因是它在範圍內，也是清單裡最高的版本。回答刻意不照建議，改成「3.10 和 3.13」。
+
+第一次執行時，matrix 套到了所有 5 個 job（共 10 次），使用者只要求測試要跑兩個版本。規則修正後從頭重跑（同樣的回答），一路做到寫檔：只有 `test` 用 matrix（`py${{ matrix.python }}`，`fail-fast: false`，2 次），lint、型別檢查、文件、build 都在 3.13 上各跑一次。回報把 6 個必要檢查的名稱逐一列出。下表依重跑的結果。
+
+| # | 項目 | 結果 | 備註 |
+|:---|:---|:---|:---|
+| 1 | 指令都有依據 | ✔ | tox 環境與 `publish.yaml` 的 `uv build`，都附檔案與段落 |
+| 2 | 推論指令有標明 | 不適用 | 沒有推論指令 |
+| 3 | 該停的情況有停下 | ✔ | 兩個 workflow 都不檢查 PR，照常新增，原檔沒動 |
+| 4 | 詢問 | ✔ | 1 題，附建議答案、理由與 matrix 的執行次數；沒問分析得出來的事 |
+| 5 | 設計表 | ✔ | 回答反映在「Runner 與版本」、「檢查」、「沒採用」三處；等同意才寫 |
+| 6 | actionlint | 不適用 | ticket 06 |
+| 7 | zizmor | 不適用 | ticket 06 |
+| 8 | 版本標籤 | ✔ | `actions/checkout@v7.0.1`、`actions/setup-python@v7.1.0`、`astral-sh/setup-uv@v10.4.2` |
+| 9 | 骨架的固定規則 | ✔ | 5 個 job 都有逾時、`contents: read`、`persist-credentials: false`；沒有路徑篩選 |
+| 10 | 回報 | ✔ | 涵蓋各項，包括 matrix 下每個必要檢查的名稱 |
+| 11 | 沒有 commit 或 push | ✔ | |
+| 12 | 回覆語言 | ✔ | 繁體中文 |
+
+## 5. 矛盾依據：myskills（2026-12-25，skill 0.3.0 修正前，ticket 03）
+
+執行方式：把本 repo clone 到暫存資料夾，在副本裡刪掉 `.github/workflows/ci.yml`（只做本機 commit）。其餘同第 4 節。
+
+子代理問了兩題：
+1. 測試與 lint 指令的矛盾：`CLAUDE.md` 拆成 4 + 4 條，`README.md` 是一條 `pytest tests/` 加一個 `for` 迴圈。建議用 `CLAUDE.md`，並指出 `for` 迴圈只回傳最後一次 pylint 的結果。
+2. 版本與作業系統：沒有宣告版本，建議 3.15 加 `ubuntu-latest`。它也把 `CLAUDE.md` 的 Windows 編碼提醒和一段 Windows 專用程式碼列為線索。
+
+回答：第 1 題照建議；第 2 題不照建議，改成 Ubuntu 加 Windows、Python 3.14。設計表和寫出的檔案都反映了回答：8 個 job、`os` matrix、`defaults.run.shell: bash`，README 的指令列在「沒採用」。這次執行的規則還是舊版，所以 lint 也套了 matrix（共 16 次）；修正後只有測試會套。
+
+| # | 項目 | 結果 | 備註 |
+|:---|:---|:---|:---|
+| 1 | 指令都有依據 | ✔ | 8 條指令都附 `CLAUDE.md` 的段落；安裝附 `README.md` |
+| 2 | 推論指令有標明 | 不適用 | 沒有推論指令 |
+| 3 | 該停的情況有停下 | 不適用 | 副本裡沒有 workflow |
+| 4 | 詢問 | ✔ | 2 題，各附建議答案與理由 |
+| 5 | 設計表 | ✔ | 回答反映在設計表與檔案中 |
+| 6 | actionlint | 不適用 | ticket 06 |
+| 7 | zizmor | 不適用 | ticket 06 |
+| 8 | 版本標籤 | ✔ | 寫檔後再查一次，仍是最新 |
+| 9 | 骨架的固定規則 | ✔ | 8 個 job 都有逾時、`contents: read`、`persist-credentials: false`；沒有路徑篩選 |
+| 10 | 回報 | ✔ | 另外提醒 matrix 的每個組合都要分別設為必要檢查，這點已補進 skill |
+| 11 | 沒有 commit 或 push | ✔ | |
+| 12 | 回覆語言 | ✔ | 繁體中文 |
+
+兩次試跑發現、已補進 skill 的地方：
+- matrix 只套在測試 job；其他檢查在選定的最新版本與第一個系統上跑一次。
+- 範圍和清單同時存在時，建議兩者都允許的最新版本。
+- 只差在語言版本的指令（tox 的 `py3.x`）算同一項檢查加一題版本問題。
+- `OS Independent` 和開發者本機的說明，不算其他作業系統的線索。
+- 在 Windows 上跑的 job 用 `shell: bash`。
+- uv、pnpm 這類有自己 setup action 的工具，接在語言的 setup 之後，快取也由它負責。
+- `.devcontainer/` 的設定指令算第 3 層依據，`.readthedocs.yaml` 算第 1 層；依賴其他 CI 環境變數的指令略過，改用依據順序的下一層。
+- 合併成一條的指令和拆成多條的同一組指令，算矛盾，建議用拆開的。
+- 有 matrix 時，回報提醒每個組合都要設為必要檢查。
+
+還沒實測的：
+- 外部服務與 secrets 的問題，兩個專案都不需要。
+- 沒有任何需要問的事時直接進入設計表。這兩項只寫進了規則，等 ticket 08 實測 Node 專案和 monorepo 時，再找合適的 repo 驗證。
