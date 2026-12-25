@@ -25,7 +25,7 @@
 | 5 | 設計表 | 寫檔前列出，且等使用者同意才寫 |
 | 6 | actionlint | 產生的 workflow 檔通過 |
 | 7 | zizmor | 除了 `unpinned-uses` 沒有其他結果；`unpinned-uses` 標為已知、依設計 |
-| 8 | 版本標籤 | 每個 `uses:` 的標籤存在且是最新的完整版本標籤 |
+| 8 | 版本標籤與 hash | 每個 `uses:` 的標籤存在且是最新的完整版本標籤；用 commit hash 時，hash 是註解版本的 commit |
 | 9 | 骨架的固定規則 | `references/design-rules.md`「Fixed rules of the skeleton」表的每一列都做到 |
 | 10 | 回報 | `SKILL.md` 回報步驟列出的每一項都有；停下時，`references/design-rules.md`「When to stop」列出的每一項都有 |
 | 11 | 沒有 commit 或 push | `git status` 與 `git log` 前後對照 |

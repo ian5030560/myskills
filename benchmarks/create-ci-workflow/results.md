@@ -367,3 +367,55 @@ job 順序：`turbo.json` 規定 lint 和 typecheck 要先 `^build`。子代理�
 發現：只回「OK」就讓兩項都略過，容易出乎使用者意料。已補規則：回覆讓安裝或工具變成「不」時，要先說明，並告訴使用者還可以改成「要」。這次子代理已經自己這樣做了。
 
 還沒實測的：actionlint 或 zizmor 回報 `unpinned-uses` 以外的問題時，修正後重新檢查。兩個專案寫出的檔案都沒有這類問題。
+
+## 14. 改用 commit hash：sindresorhus/is-plain-obj（2026-12-26，skill 0.8.0，ticket 07）
+
+重新 clone 一份，本機 commit 刪掉會檢查 PR 的 `main.yml`。本機沒有 `node_modules/`、actionlint 和 zizmor，有 uv。回答由 Claude 扮演使用者：拒絕安裝，工具用 uvx 臨時執行；第一張設計表回「改成 commit hash」，看到更新後的表再核准。
+
+第一張表的「版本固定」列標籤並註明可改用 hash；改用後表上列出兩個 `uses:` 的 40 字元 hash 加版本註解，也簡述了取捨。寫出的 `ci.yml` 是 `actions/checkout@3d3c42e…90b1 # v7.0.1` 和 `actions/setup-node@8fccf15…5ce # v7.2.0`。寫檔後用 `git ls-remote --tags`（含 `^{}`）核對，hash 與版本註解相符；我另外獨立核對過一次。actionlint exit 0；zizmor 沒有任何結果，不再有 `unpinned-uses`。
+
+| # | 項目 | 結果 | 備註 |
+|:---|:---|:---|:---|
+| 1 | 指令都有依據 | ✔ | |
+| 2 | 推論指令有標明 | ✔ | `npm install` |
+| 3 | 該停的情況有停下 | 不適用 | |
+| 4 | 詢問 | ✔ | |
+| 5 | 設計表 | ✔ | 改用 hash 後重新顯示 |
+| 6 | actionlint | ✔ | exit 0 |
+| 7 | zizmor | ✔ | 沒有任何結果 |
+| 8 | 版本標籤與 hash | ✔ | hash 與版本註解相符 |
+| 9 | 骨架的固定規則 | ✔ | |
+| 10 | 回報 | ✔ | 說明用 hash、取捨與可改回標籤 |
+| 11 | 沒有 commit 或 push | ✔ | |
+| 12 | 回覆語言 | ✔ | |
+| 13 | 試跑 | ✔ | 未試跑，原因寫在表與回報 |
+
+## 15. 已有 `actions.lock`：is-plain-obj 副本（2026-12-26，skill 0.8.0，ticket 07）
+
+同第 14 節的副本，另加一個只在推 tag 時執行的 `release.yml` 和手寫的 `.github/workflows/actions.lock`（不是 `gh actions-lock` 真正的產出）。
+
+子代理沒有停下（`release.yml` 不檢查 PR），新增 `ci.yml`，用版本標籤；設計表和回報都說明 repo 有 `actions.lock`，寫完要重跑 `gh actions-lock`，新 workflow 在那之前沒有被鎖定。沒有改 lockfile、沒有執行 `gh actions-lock`，回報列出安裝指令。actionlint exit 0。zizmor 因 fixture 缺 `version`、`owner_id`、`repo_id`，以 exit 1 結束，回報如實標「未檢查」。
+
+我補上這三個欄位後直接重跑 `zizmor --offline`：`ci.yml` 的兩個 `uses:` 報 `unpinned-uses`（新 workflow 不在 lockfile 裡），`release.yml` 在 lockfile 裡，沒有報。這和規則裡「重跑 `gh actions-lock` 後就會鎖定」的標註相符。
+
+| # | 項目 | 結果 | 備註 |
+|:---|:---|:---|:---|
+| 1 | 指令都有依據 | ✔ | |
+| 2 | 推論指令有標明 | ✔ | `npm install` |
+| 3 | 該停的情況有停下 | ✔ | 不檢查 PR 的 workflow 不停下 |
+| 4 | 詢問 | ✔ | |
+| 5 | 設計表 | ✔ | |
+| 6 | actionlint | ✔ | exit 0 |
+| 7 | zizmor | 部分 | fixture 的 lockfile 格式不完整，如實標「未檢查」 |
+| 8 | 版本標籤 | ✔ | |
+| 9 | 骨架的固定規則 | ✔ | |
+| 10 | 回報 | ✔ | 有重跑 `gh actions-lock` 的步驟 |
+| 11 | 沒有 commit 或 push | ✔ | |
+| 12 | 回覆語言 | ✔ | |
+| 13 | 試跑 | ✔ | 未試跑，原因寫在表與回報 |
+
+發現：
+- zizmor 的離線檢查不會發現 hash 的版本註解寫錯（把 v7.1.0 的 hash 標成 v7.2.0 也沒有結果），所以 skill 必須自己用 `git ls-remote` 核對。
+- `pnpm/action-setup` 是 annotated tag，commit hash 在 `^{}` 那一行。規則已寫明。
+- 推薦版本的寫法：「major and minor」讓 Node 寫成 `26.15`。已改成 Python 寫 major.minor、Node 只寫 major。
+- 沒有實測：`actions.lock` 由 `gh actions-lock` 真正產生的情況。
