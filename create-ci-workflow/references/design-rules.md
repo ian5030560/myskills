@@ -7,6 +7,7 @@ Rules for turning what the analysis found into a CI workflow, with the reason fo
 - [When to stop](#when-to-stop)
 - [Evidence](#evidence)
 - [Missing checks](#missing-checks)
+- [Questions](#questions)
 - [Fixed rules of the skeleton](#fixed-rules-of-the-skeleton)
 - [Language setup and caching](#language-setup-and-caching)
 - [Pinning actions](#pinning-actions)
@@ -44,22 +45,22 @@ Another CI system's config (`.gitlab-ci.yml`, `.circleci/`, `azure-pipelines.yml
 
 Look for each check's command in this order and take the first source that states it. Record the file and the line or section as its **evidence**:
 
-1. Existing CI config: another CI system's config (`.gitlab-ci.yml`, `.circleci/`, `azure-pipelines.yml`), or the check and install steps of the workflows under `.github/workflows/` that do not check pull requests (one that does has already stopped the skill), for example the test command of a release workflow.
+1. Existing CI config: another CI system's config (`.gitlab-ci.yml`, `.circleci/`, `azure-pipelines.yml`, a docs host's build config such as `.readthedocs.yaml`), or the check and install steps of the workflows under `.github/workflows/` that do not check pull requests (one that does has already stopped the skill), for example the test command of a release workflow.
 2. Task runners: `tox.ini`, `noxfile.py`, `Makefile`, `package.json` `scripts`, `justfile`, `Taskfile.yml`, `pyproject.toml` script tables.
-3. Docs written for agents or developers: `CLAUDE.md`, `AGENTS.md`, `README`, `CONTRIBUTING`.
+3. Docs and setup scripts written for agents or developers: `CLAUDE.md`, `AGENTS.md`, `README`, `CONTRIBUTING`, the setup commands of `.devcontainer/`.
 4. Tool config files: for example `[tool.pytest.ini_options]` or `pytest.ini`, `.pylintrc`, `ruff.toml`, `.eslintrc*`, `tsconfig.json`, `mypy.ini`.
 
-When two sources at the same level give different commands for the same check, prefer the one split into separate commands (one per folder or sub-project), since each becomes its own job and a failure names its folder. List the other source and its command under "Left out" in the design table.
+When two sources give different commands for the same check, at the same level or at different levels, do not pick one silently: it is a conflict to ask about (see "Questions"). Until the user answers, the recommended source is the one this order puts first; at the same level, the one split into separate commands (one per folder or sub-project), since each becomes its own job and a failure names its folder.
 
-Leave out commands that are not checks even when they are documented: install or release targets, single-test examples, and tools the docs call manual or that need downloads, credentials or a specific local setup. List each under "Left out" with the reason.
+Leave out commands that are not checks even when they are documented: install or release targets, single-test examples, tools the docs call manual or that need downloads, credentials or a specific local setup, and commands that depend on another CI system's environment (for example `$READTHEDOCS_OUTPUT`); for the last, take the same check from the next source that states it. List each under "Left out" with the reason.
 
 When only a tool config file shows a check, write the tool's usual invocation (for example `pytest` for a pytest config) and mark it as an **inferred command** everywhere it appears: in the design table and in the report. A tool the project never mentions gets no job.
 
 Install steps follow the same rule. Use the install command the evidence gives; when several sources give one, take the one that installs every tool the checks run. If nothing installs a tool that a check runs, add the install as an inferred command. A single install command shared by all checks is used in every job.
 
-When several commands are listed for one kind of check (for example one test command per sub-folder), each is its own check and gets its own job.
+When several commands are listed for one kind of check (for example one test command per sub-folder), each is its own check and gets its own job. Commands that differ only by language version (for example tox environments `py3.12`, `py3.13`) are one check run on several versions: they are a question about versions, and the chosen version goes into the command (for example `tox run -e py${{ matrix.python }}`).
 
-Read the language version from the project's own declaration: `requires-python` or `python_requires`, `.python-version`, `.nvmrc`, `.node-version`, `engines` in `package.json`, `go.mod`, `rust-toolchain.toml`. With none, use one version, the newest stable release, written out as major and minor (for example `"3.14"`, not `"3.x"`), and say in the design table that it is a default. Find the newest stable release from the versions the setup action can install: for Python and Node, `git ls-remote --tags --refs` on `actions/python-versions` or `actions/node-versions`, skipping tags that contain `alpha`, `beta` or `rc`.
+Read the language version from the project's own files. A file that names exactly one version settles it, unless another file also gives a range or a list: `.python-version`, `.nvmrc`, `.node-version`, `.tool-versions`, the `go` line of `go.mod`, `rust-toolchain.toml`. With both, ask, and recommend the single version. Files that give a range or a list only hint at it: `requires-python` or `python_requires`, `engines` in `package.json`, version classifiers, a `tox.ini` or `noxfile.py` version list. A range, a list, or no version at all is a question about versions (see "Questions"); its recommended answer is one version, the newest stable release that every hint allows (inside the range and, when a list is given too, not above its highest entry), or the newest stable release when nothing is declared, written out as major and minor (for example `"3.14"`, not `"3.x"`). Find the newest stable release from the versions the setup action can install: for Python and Node, `git ls-remote --tags --refs` on `actions/python-versions` or `actions/node-versions`, skipping tags that contain `alpha`, `beta` or `rc`.
 
 Find the default branch with `git symbolic-ref --short refs/remotes/origin/HEAD` (strip the `origin/` prefix) or `gh repo view --json defaultBranchRef`. With neither available, use the current branch name of the main checkout and mark it as a guess in the design table.
 
@@ -68,6 +69,30 @@ Find the default branch with `git symbolic-ref --short refs/remotes/origin/HEAD`
 Compare the checks found with these kinds: tests, lint, type checks, build. A kind is missing when the project's files give no command for it. Count only the kinds that fit the project: type checks for languages that have them (Python with type hints, TypeScript), build for projects that produce something to build (a compiled language, a package, a bundled front end); a plain script repo or a static site with no build step has no build to miss.
 
 Missing checks change nothing in the workflow: the jobs come only from the checks found, and the skill adds no tool, config file or command for a missing kind. A tool that has a config file but no documented command is not missing: it is an inferred command (see "Evidence"). List the missing kinds in the report as information only.
+
+## Questions
+
+Ask only what the project's files cannot settle, in one message, before the design table. Ask each kind below at most once, and never more than five questions in all. When a kind has several items, such as conflicts for two checks, put them in the one question, each with its own recommended answer.
+
+**Conflicting evidence.** Two sources give different commands for the same check (see "Evidence"), for example the README says `pytest` and the Makefile's `test` target runs `pytest tests/unit`. A difference that does not change what is checked is not a conflict: `python -m pytest` and `pytest`, or `make test` whose target runs the documented command. One combined command against the same commands split per folder is a conflict, since it changes the jobs; recommend the split one. Show both commands with their evidence. Recommend the source the evidence order puts first.
+
+**Versions and operating systems.** Ask when the language version is not settled by a single-version file (see "Evidence"), or when the files hint at an operating system other than Linux: a statement that the project supports Windows or macOS, OS-specific code paths or dependencies, a tool config listing platforms. An `Operating System :: OS Independent` classifier, or a note about a developer's own machine, is not such a hint. Show what the files say. Recommend one version on `ubuntu-latest`, or the one other OS the project needs if it does not run on Linux at all. Several versions or systems apply to the test jobs only, so say what that costs (number of runs per test job); lint, type checks, docs and build run once, on the newest chosen version and the first chosen system, unless the user asks for them too. When the version is settled and nothing hints at another OS, do not ask.
+
+**External services and secrets.** Ask when a check's evidence shows it needs something the runner does not have: a database or other service (a `docker-compose.yml` used by the tests, a service URL in the test config, a README step that starts one), or a credential (an environment variable such as an API key that the tests read, an `.env.example` the tests need). Name the check and what it needs, with the evidence. Recommend:
+
+- for a service that runs in a container (PostgreSQL, Redis, and so on): a service container in that job (`services:` with the image and test-only settings written in the workflow);
+- for a credential: leaving the check out and listing it under "Left out". Pull requests from forks get no secrets, so a check that needs one fails on every outside contribution. The other answer is to read it from a repository secret (`${{ secrets.<NAME> }}`), which the user then has to add.
+
+**What not to ask.** Anything the files or these rules settle: which checks exist and their commands when the sources agree, the install command, the default branch, the cache, the triggers, permissions, timeouts, pinning, the file name. The design table shows all of these, and the user can change them there.
+
+**How to ask.** Number the questions. Under each, give the recommended answer and one line on why. End by saying that a question left unanswered takes its recommended answer, and that replying "OK" takes all of them. When there is nothing to ask, say nothing about questions and show the design table.
+
+Answers change the design table and the workflow:
+
+- a conflict answer sets that check's command and evidence; the other command goes under "Left out";
+- several versions or systems become a `strategy.matrix` on each test job, with `fail-fast: false` (so one failing version does not cancel the others) and the matrix value in the job `name:`;
+- a job that runs on Windows gets `defaults: run: shell: bash`, so that its commands mean the same as on Linux (the Windows default, PowerShell, does not expand `*` for other programs);
+- a service becomes a `services:` entry on the jobs that need it; a credential becomes an `env:` entry reading the secret on the step that needs it, or the check moves to "Left out".
 
 ## Fixed rules of the skeleton
 
@@ -83,12 +108,12 @@ Every generated workflow keeps all of these. The skeleton already encodes them.
 | Timeout | `timeout-minutes: 15` on every job | The default is 360 minutes. A hung step would burn runner minutes for six hours. |
 | No path filters | no `paths:` or `paths-ignore:` | A required check whose workflow is skipped stays pending and blocks the merge. |
 | One job per check | each check its own job; jobs run in parallel | A failure then names the check that broke, and the slowest check sets the total time. |
-| Runner | `ubuntu-latest` unless the project shows it needs another OS | Linux runners are the fastest to start and the cheapest. |
+| Runner | `ubuntu-latest` unless the user chose another OS (see "Questions") | Linux runners are the fastest to start and the cheapest. |
 | Job names | each job a short readable `name:` | Users pick these names when they make checks required for merging. |
 
 ## Language setup and caching
 
-Set up the language with its official setup action (`actions/setup-python`, `actions/setup-node`, `actions/setup-go`, `actions/setup-java`, and so on) at the version from the design table.
+Set up the language with its official setup action (`actions/setup-python`, `actions/setup-node`, `actions/setup-go`, `actions/setup-java`, and so on) at the version from the design table. A project managed with a tool that has its own setup action, such as uv (`astral-sh/setup-uv`) or pnpm (`pnpm/action-setup`), adds that action after the language setup and takes the cache from it.
 
 Turn on the setup action's dependency cache only when the project has a lockfile or dependency file to key it on: `requirements*.txt`, `pyproject.toml` with dependencies, `poetry.lock`, `uv.lock`, `package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `go.sum`, `Cargo.lock`. Without one the cache key never changes when dependencies do, so the cache is either stale or useless.
 
