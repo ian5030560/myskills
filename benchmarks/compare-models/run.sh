@@ -37,8 +37,8 @@ for model in "${model_list[@]}"; do
 - 研究問題：$question
 - 報告語言：中文
 - 工作資料夾請用 $dir （metrics.json 與 appraisal.md 都放在這裡，不要用別的位置）
-- 中途不要詢問我任何問題，直接做完。把報告全文顯示出來，最後一行照 SKILL.md 的規則寫（給路徑並詢問是否存到 output-dir）。我不會回覆，所以不要存到 output-dir，問完就結束。
-- 題名查詢若出現多個候選，選與 PDF 首頁 DOI 或版本最相符的那一筆，並在報告中說明你怎麼選。"
+- 中途不要詢問我任何問題，直接做完。照 SKILL.md 步驟 7 在對話中顯示（最後一行給路徑並詢問是否存到 output-dir）。我不會回覆，所以不要存到 output-dir，問完就結束。
+- 題名查詢若出現多個候選，選與 PDF 首頁 DOI 或版本最相符的那一筆，並在 appraisal.md 裡說明你怎麼選。"
     echo "=== $model run $n ==="
     start=$(date +%s)
     status=0
