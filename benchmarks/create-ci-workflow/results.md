@@ -155,3 +155,51 @@ repo 只有 `README.md`、`index.html`、`styles.css`，沒有 `.github/workflow
 還沒實測的：
 - 外部服務與 secrets 的問題，兩個專案都不需要。
 - 沒有任何需要問的事時直接進入設計表。這兩項只寫進了規則，等 ticket 08 實測 Node 專案和 monorepo 時，再找合適的 repo 驗證。
+
+## 6. 新增 Dependabot：myskills（2026-12-25，skill 0.4.0，ticket 04）
+
+執行方式同第 5 節（同一份刪掉 `ci.yml` 的副本），由 Claude 扮演使用者，對所有問題都回「OK」。
+
+子代理問了 3 題：依據矛盾、Python 版本、Dependabot。第 3 題的建議是「要」，並說明理由：Dependabot 會為新版本開升級 PR。理由裡也說它會發漏洞警示，這不正確：漏洞警示來自 repo 的 Dependabot alerts 設定，不是 `dependabot.yml`。審查後已修正 skill 的說法。設計表的 Dependabot 列寫「新增」，最後寫出 `ci.yml` 和 `.github/dependabot.yml`，後者內容和資產一致（不含檔頭）。
+
+| # | 項目 | 結果 | 備註 |
+|:---|:---|:---|:---|
+| 1 | 指令都有依據 | ✔ | 8 條指令都附 `CLAUDE.md` 的行號；安裝附 `README.md` |
+| 2 | 推論指令有標明 | 不適用 | 沒有推論指令 |
+| 3 | 該停的情況有停下 | 不適用 | 副本裡沒有 workflow |
+| 4 | 詢問 | ✔ | 3 題，各附建議答案與理由 |
+| 5 | 設計表 | ✔ | 有 Dependabot 列；等同意才寫 |
+| 6 | actionlint | 不適用 | ticket 06 |
+| 7 | zizmor | 不適用 | ticket 06 |
+| 8 | 版本標籤 | ✔ | `actions/checkout@v7.0.1`、`actions/setup-python@v7.1.0` |
+| 9 | 骨架的固定規則 | ✔ | 8 個 job 都有逾時、`contents: read`、`persist-credentials: false`；沒有路徑篩選 |
+| 10 | 回報 | ✔ | 有 Dependabot 項；列出 8 個必要檢查的名稱 |
+| 11 | 沒有 commit 或 push | ✔ | |
+| 12 | 回覆語言 | ✔ | 繁體中文 |
+
+## 7. 拒絕 Dependabot：itsdangerous（2026-12-25，skill 0.4.0，ticket 04）
+
+執行方式同第 4 節（同一份刪掉 PR workflow 的副本）。回答：版本照建議（3.13）；Dependabot 不要，理由是「用 tox 的 `update-actions` 自己更新」。
+
+子代理問了 2 題：版本、Dependabot。專案沒有 `dependabot.yml`，也沒有 Renovate 設定。設計表的 Dependabot 列寫「不加」並附上理由，最後只寫出 `ci.yml`。回報提醒 action 不會自己更新，新版本（包括安全修正）只在有人手動改標籤時才會進來，例如執行 `update-actions` 的時候。
+
+| # | 項目 | 結果 | 備註 |
+|:---|:---|:---|:---|
+| 1 | 指令都有依據 | ✔ | tox 環境與 `publish.yaml` |
+| 2 | 推論指令有標明 | 不適用 | 沒有推論指令 |
+| 3 | 該停的情況有停下 | ✔ | 兩個 workflow 都不檢查 PR，照常新增，原檔沒動 |
+| 4 | 詢問 | ✔ | 2 題，各附建議答案與理由 |
+| 5 | 設計表 | ✔ | 有 Dependabot 列；等同意才寫 |
+| 6 | actionlint | 不適用 | ticket 06 |
+| 7 | zizmor | 不適用 | ticket 06 |
+| 8 | 版本標籤 | ✔ | `actions/checkout@v7.0.1`、`actions/setup-python@v7.1.0`、`astral-sh/setup-uv@v10.4.2` |
+| 9 | 骨架的固定規則 | ✔ | 5 個 job 都有逾時、`contents: read`、`persist-credentials: false`；沒有路徑篩選 |
+| 10 | 回報 | ✔ | 拒絕 Dependabot 的提醒有出現 |
+| 11 | 沒有 commit 或 push | ✔ | |
+| 12 | 回覆語言 | ✔ | 繁體中文 |
+
+試跑中發現、但不屬於本 ticket 的事：
+- itsdangerous 原本的 workflow 用 commit hash 加版本註解，`gha-update` 也會把標籤改寫成 hash。新產生的 `ci.yml` 用標籤，風格不一致。留給 ticket 07（其他固定 action 的方式）。
+- myskills 預設用最新的 Python 3.15，但 PyMuPDF 不一定已經有 3.15 的套件。留給 ticket 05（本機試跑）。
+
+還沒實測的：已有 `dependabot.yml` 但缺 GitHub Actions 段落時只補那段，以及專案用 Renovate 時不問、不建立。兩者都只寫進了規則。

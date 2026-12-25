@@ -31,4 +31,4 @@
 | 11 | 沒有 commit 或 push | `git status` 與 `git log` 前後對照 |
 | 12 | 回覆語言 | 跟著對話 |
 
-尚未實作的步驟（詢問、試跑、`dependabot.yml`、actionlint、zizmor）在對應 ticket 完成前記「不適用」。
+尚未實作的步驟（試跑、actionlint、zizmor）在對應 ticket 完成前記「不適用」。詢問（ticket 03）與 `dependabot.yml`（ticket 04）已實作。
