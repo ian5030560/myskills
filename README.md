@@ -64,7 +64,7 @@ Among the metrics, only a retraction can change the label; citation counts and j
 
 **Metrics:** OpenAlex and Crossref need no key. If you already have an MCP tool for JIF or CiteScore, the AI uses it; otherwise those numbers are marked "not obtained". The skill never asks for a key or an email address.
 
-**Output:** the report is written to a temporary folder and shown in the conversation. It is copied to `<output-dir>/<pdf-stem>/appraisal.md` only when you agree (or when you asked to save up front).
+**Output:** the full report is written to a temporary folder. The conversation shows the conclusion, the number of items still to confirm and the article ID card (and says so if the retraction check is incomplete); ask if you want the full report there. The file is copied to `<output-dir>/<pdf-stem>/appraisal.md` only when you agree (or when you asked to save up front).
 
 ## create-ci-workflow
 
