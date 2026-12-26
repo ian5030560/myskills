@@ -4,9 +4,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository overview
 
-"myskills" is a personal collection of Agent Skills, distributed via `npx skills add ian5030560/myskills --skill <name>`. Two independent skills live here:
+"myskills" is a personal collection of Agent Skills, distributed via `npx skills add ian5030560/myskills --skill <name>`. Three independent skills live here:
 - `write-paper-notes/` — PDF → structured Markdown paper-notes pipeline
 - `evaluate-paper/` — PDF paper appraisal: identity card, external assessment, content judgement, usage label
+- `create-ci-workflow/` — a GitHub Actions CI workflow that runs a project's own checks
 
 The repo root also contains an activated Python venv (`Include/`, `Lib/`, `Scripts/`, `pyvenv.cfg`) a vendored `.agents/skills/skill-creator/`, and `skills-lock.json` (the skills CLI's record of locally installed development skills) — all gitignored, not part of the project source.
 
@@ -25,6 +26,8 @@ pytest tests/evaluate_paper/
 pytest tests/compare_models/
 pytest tests/test_skill_files.py
 ```
+`create-ci-workflow` has no scripts, so only `test_skill_files.py` covers it; its behaviour is checked by the manual trials in `benchmarks/create-ci-workflow/`.
+
 Run a single test with a pytest node id, e.g.:
 ```
 pytest tests/write_paper_notes/test_extract_text.py::TestInput::test_missing_pdf_fails -q
@@ -82,11 +85,25 @@ Appraises one PDF paper against the user's research question; steps are in `eval
 
 `tests/test_skill_files.py` checks every skill folder (a top-level, non-hidden directory with a `SKILL.md`) against the Agent Skills spec: frontmatter limited to `name`/`description`/`license`/`compatibility`/`metadata`/`allowed-tools` (`metadata` values must be strings, so `version` lives at `metadata.version`), `name` rules and folder match, description limits, `SKILL.md` under 500 lines, references one level deep, referenced paths exist, and no file under `references/`, `scripts/` or `assets/` that `SKILL.md` doesn't mention. Writing quality is not tested. Rule sources are in `.scratch/evaluate-paper/research/agent-skills-spec.md`.
 
+### `create-ci-workflow/` skill
+Writes one CI workflow (normally `.github/workflows/ci.yml`) that runs the checks a project already has, and, when the user agrees, `.github/dependabot.yml`. Guidance only, no scripts; steps are in `create-ci-workflow/SKILL.md`, rules and their reasons in `references/design-rules.md`, and the two files it copies are `assets/ci-skeleton.yml` (adapted from scientific-python/cookie, BSD-3-Clause, notice kept in the header) and `assets/dependabot.yml`. Terms are in `docs/ci/GLOSSARY.md`; the spec and tickets are in `.scratch/github-workflow/`. It never commits or pushes, and publishing and deployment are out of scope.
+
+1. **Analyse (AI)** — finds each check and its evidence (other CI config, then task runners, docs, tool config), the install command, language version, default branch, lockfile and monorepo sub-projects. Stops if a workflow already checks pull requests, or if there is no check at all.
+2. **Ask (AI)** — only what the files cannot settle (conflicting commands, version and OS, services and secrets, installing for the trial run, running actionlint and zizmor, Dependabot), at most five questions, each with a recommended answer. Installing and running the two tools need an explicit yes.
+3. **Trial run (AI)** — runs each check locally; passed, failed or not run, never hidden.
+4. **Design table (AI)** — no file is written until the user approves it.
+5. **Write (AI)** — the skeleton filled in: `permissions: {}` at the top, `contents: read` per job, timeouts, concurrency, one job per check; actions pinned to full version tags, or commit hashes if the user switches; an existing `actions.lock` is kept.
+6. **Verify and lint (AI)** — rechecks each tag (and hash) with `git ls-remote`, then actionlint and zizmor; no config file or ignore comment is added to the user's project.
+7. **Report (AI)** — files, evidence, what was not verified, and what the user must do (commit, secrets, required status checks).
+
 ### `benchmarks/olmocr/`
 A manual development tool (not a skill, not pytest) that scores `extract_text.py` on the `multi_column` (order) and `long_tiny_text` (present) categories of olmOCR-Bench with the official scorer, and compares each run with the committed `baseline.json`. `setup_venv.py --python <3.11+>` builds the scorer's own gitignored `.venv`, `fetch.py` downloads the data into the gitignored `data/`, `run.py` extracts, scores and prints the delta (newly failing/passing test IDs); `run.py --update-baseline` accepts a run. PDFs with no text layer are excluded and counted. Details, exclusions and Windows workarounds are in `benchmarks/olmocr/README.md`; the spec is `.scratch/olmocr-bench/spec.md`.
 
 ### `benchmarks/compare-models/`
 A manual development tool (not a skill) that runs `evaluate-paper` through `claude -p` on several models and compares the reports. `run.sh [--models opus,sonnet,haiku] [--runs N] [--pdf ...] [--question ...] [--out ...]` writes `<out>/<model>-<n>/{run.json,time.txt,appraisal.md,metrics.json}` (default `test-papers/output/compare`, gitignored); `check.py --dir <out>` checks the `report-format.md` rules that a plain text search can decide (1, 5, 8 retraction wording only, 9, 12, 16; rule 4 and the JIF wording of rule 8 were dropped because regular expressions on Chinese phrasing kept giving false alarms, and are left to the skill's self-check and `rubric.md`), prints cost, turns and time from `run.json`, the usage label of each run, whether `metrics.json` holds a retraction result (✘ when missing or unreadable, ⚠ when the status is `unknown` because every source failed, skipped for a short report that stopped at the first gate), and whether each model's labels agree across runs. Permission denials in `run.json` are not a pass/fail criterion: what matters is that the metrics and the retraction result were obtained. `rubric.md` is the manual rubric for facts and judgement quality, and `results-cs.md` records the rounds run so far. The prompt in `run.sh` tells the model to pick the title-search candidate itself, which departs from SKILL.md (the user picks).
+
+### `benchmarks/create-ci-workflow/`
+A manual record, not pytest: `rubric.md` is the rubric each trial of the skill is scored against, and `results.md` holds the trials run so far, one section per run. Trials are done by running the skill on a throwaway copy of a project and answering its questions as the user.
 
 ### Tests
 - `tests/write_paper_notes/` drives its three scripts via `subprocess.run([sys.executable, script, ...])` only — CLI behavior, no direct imports. Crop trimming is asserted through the final box `crop_figure.py` prints, compared with the known layout of a generated PDF (`CROP_LAYOUT` in `conftest.py`) — no image analysis.
@@ -108,4 +125,4 @@ Default five-role vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `
 
 ### Domain docs
 
-Single-context: `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+Multi-context: `GLOSSARY-MAP.md` at the repo root points to one `GLOSSARY.md` per context; ADRs for all contexts live in `docs/adr/`. See `docs/agents/domain.md`.
