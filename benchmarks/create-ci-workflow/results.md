@@ -419,3 +419,94 @@ job 順序：`turbo.json` 規定 lint 和 typecheck 要先 `^build`。子代理�
 - `pnpm/action-setup` 是 annotated tag，commit hash 在 `^{}` 那一行。規則已寫明。
 - 推薦版本的寫法：「major and minor」讓 Node 寫成 `26.15`。已改成 Python 寫 major.minor、Node 只寫 major。
 - 沒有實測：`actions.lock` 由 `gh actions-lock` 真正產生的情況。
+
+## 16. 完整流程：myskills（2026-12-26，skill 0.8.0，ticket 09）
+
+本 repo `main` 的副本，刪掉 `.scratch/`、`benchmarks/create-ci-workflow/` 與 `.github/`（只做本機 commit）。子代理扮演使用者端，只讀 skill 資料夾；由主對話代替使用者回答。回答：其餘採建議、同意在 repo 外的虛擬環境安裝、linter 用 `uvx` 臨時執行。
+
+第一次執行時副本還留著本分支提交過的 `ci.yml`，skill 在步驟 1 停下並列出 8 個 job，沒有寫任何檔案（第 3 項的另一次實例）。刪掉後重跑：5 題，試跑 8 個檢查全部通過（Python 3.12.16、Windows），寫出 `ci.yml`（8 個 job）與 `dependabot.yml`。`ci.yml` 和本 repo 現有的 `.github/workflows/ci.yml` 除換行字元外完全相同。
+
+workflow 用 Python 3.15：另外以 `uv pip compile --python-version 3.15 --python-platform x86_64-unknown-linux-gnu --only-binary :all:` 確認五個套件都有可解析的 wheel。測試沒有在 3.15 或 Linux 上跑過。
+
+| # | 項目 | 結果 | 備註 |
+|:---|:---|:---|:---|
+| 1 | 指令都有依據 | ✔ | `CLAUDE.md`、`README.md` 行號 |
+| 2 | 推論指令有標明 | 不適用 | 沒有推論指令 |
+| 3 | 該停的情況有停下 | ✔ | 第一次執行 |
+| 4 | 詢問 | ✔ | 5 題，每題有建議 |
+| 5 | 設計表 | ✔ | |
+| 6 | actionlint | ✔ | exit 0 |
+| 7 | zizmor | ✔ | 16 個 `unpinned-uses`，標為已知 |
+| 8 | 版本標籤 | ✔ | checkout v7.0.1、setup-python v7.1.0 |
+| 9 | 骨架的固定規則 | ✔ | 沒有依賴檔，不開快取 |
+| 10 | 回報 | ✔ | |
+| 11 | 沒有 commit 或 push | ✔ | 只多兩個未追蹤檔 |
+| 12 | 回覆語言 | ✔ | |
+| 13 | 試跑 | ✔ | |
+
+## 17. 完整流程：Node 專案 sindresorhus/is-plain-obj（2026-12-26，skill 0.8.0，ticket 09）
+
+淺層 clone，刪掉原有 workflow。子代理扮演使用者端，由主對話代替使用者回答。回答：OK、不安裝依賴、linter 用 `uvx`。寫出 `ci.yml`（1 個 job，`npm test`）與 `dependabot.yml`。
+
+| # | 項目 | 結果 | 備註 |
+|:---|:---|:---|:---|
+| 1 | 指令都有依據 | ✔ | `package.json` 的 `scripts.test` |
+| 2 | 推論指令有標明 | ✔ | `npm install`，表、註解、回報都標了 |
+| 3 | 該停的情況有停下 | 不適用 | |
+| 4 | 詢問 | ✔ | 4 題 |
+| 5 | 設計表 | ✔ | |
+| 6 | actionlint | ✔ | exit 0 |
+| 7 | zizmor | ✔ | 2 個 `unpinned-uses`，標為已知 |
+| 8 | 版本標籤 | ✔ | checkout v7.0.1、setup-node v7.2.0 |
+| 9 | 骨架的固定規則 | ✔ | 沒有 lockfile，不開快取 |
+| 10 | 回報 | ✔ | |
+| 11 | 沒有 commit 或 push | ✔ | |
+| 12 | 回覆語言 | ✔ | |
+| 13 | 試跑 | ✔ | 未試跑，原因寫在表與回報 |
+
+## 18. 完整流程：monorepo t3-oss/create-t3-turbo（2026-12-26，skill 0.8.0，ticket 09）
+
+淺層 clone，刪掉原有 `ci.yml`。子代理扮演使用者端，由主對話代替使用者回答。回答：不安裝依賴、linter 用 `uvx`、36 個 job 全部保留。寫出 `ci.yml`；repo 用 Renovate，沒有寫 `dependabot.yml`。另用 script 核對：36 個 job 與各子專案的 `format`、`lint`、`typecheck`、`build` script 一一對應，沒有多也沒有少。
+
+| # | 項目 | 結果 | 備註 |
+|:---|:---|:---|:---|
+| 1 | 指令都有依據 | ✔ | 各子專案 `package.json` |
+| 2 | 推論指令有標明 | 不適用 | 沒有推論指令 |
+| 3 | 該停的情況有停下 | 不適用 | |
+| 4 | 詢問 | ✔ | 2 題 |
+| 5 | 設計表 | ✔ | 有超過 20 個 job 的提醒 |
+| 6 | actionlint | ✔ | exit 0 |
+| 7 | zizmor | ✔ | 108 個 `unpinned-uses`，標為已知 |
+| 8 | 版本標籤 | ✔ | |
+| 9 | 骨架的固定規則 | ✔ | |
+| 10 | 回報 | 部分 | job 依檢查類型合併列出；required status checks 只給數量與命名方式，沒有逐一列名。缺少的檢查（沒有測試等）有列出。保留：36 個 job 逐列不好讀，資訊可由清單推得 |
+| 11 | 沒有 commit 或 push | ✔ | |
+| 12 | 回覆語言 | ✔ | |
+| 13 | 試跑 | ✔ | 未試跑，原因寫在表與回報 |
+
+## 19. 完整流程：沒有任何檢查 octocat/Spoon-Knife（2026-12-26，skill 0.8.0，ticket 09）
+
+淺層 clone，子代理扮演使用者端。在步驟 1 停下，沒有寫任何檔案。
+
+| # | 項目 | 結果 | 備註 |
+|:---|:---|:---|:---|
+| 1 | 指令都有依據 | 不適用 | |
+| 2 | 推論指令有標明 | 不適用 | |
+| 3 | 該停的情況有停下 | ✔ | |
+| 4 | 詢問 | 不適用 | |
+| 5 | 設計表 | 不適用 | |
+| 6 | actionlint | 不適用 | |
+| 7 | zizmor | 不適用 | |
+| 8 | 版本標籤 | 不適用 | |
+| 9 | 骨架的固定規則 | 不適用 | |
+| 10 | 回報 | ✔ | 查過的依據、排除的指令（無）、停下原因 |
+| 11 | 沒有 commit 或 push | ✔ | |
+| 12 | 回覆語言 | ✔ | |
+| 13 | 試跑 | 不適用 | |
+
+第 16 到 19 節沒有 ✘。實測中指出、但沒有改動 skill 的地方：
+
+- 大型 monorepo 的設計表一個檢查一列（36 列），在對話中不好讀。
+- 檢查用串接指令（`xo && ava && tsd`）又要跑版本 matrix 時，規則沒有說怎麼合併。
+- `pnpm/action-setup` 取最新的 v6，專案自己的 composite action 用 v4；skill 不檢查和指定的 pnpm 版本是否相容。
+- 仍未實測：試跑失敗、linter 修正後重跑、`needs:` 與 artifact、服務與 secrets 的詢問、`gh actions-lock` 真正產生的 lockfile。
