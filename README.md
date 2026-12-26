@@ -6,6 +6,7 @@ Personal Agent Skills collection.
 |-------|--------------|
 | [`write-paper-notes`](#write-paper-notes) | Turn a PDF paper into structured study notes |
 | [`evaluate-paper`](#evaluate-paper) | Appraise a PDF paper against your research question and say how to use it |
+| [`create-ci-workflow`](#create-ci-workflow) | Create a GitHub Actions CI workflow that runs your project's own checks |
 
 ## Installation
 
@@ -21,6 +22,7 @@ Each skill also needs the following on the machine where your AI runs it:
 |-------|-----------------|---------|-------------------------|
 | `write-paper-notes` | `pip install PyMuPDF` | No | Run Python scripts and read images |
 | `evaluate-paper` | None (Python 3 standard library) | Yes (OpenAlex, Crossref) | Run Python scripts and read PDFs |
+| `create-ci-workflow` | None (needs `git`; `gh`, actionlint and zizmor optional) | Yes (github.com) | Run shell commands and write files |
 
 ## write-paper-notes
 
@@ -64,6 +66,26 @@ Among the metrics, only a retraction can change the label; citation counts and j
 
 **Output:** the report is written to a temporary folder and shown in the conversation. It is copied to `<output-dir>/<pdf-stem>/appraisal.md` only when you agree (or when you asked to save up front).
 
+## create-ci-workflow
+
+Set up CI for a repository: one GitHub Actions workflow that runs the tests, lint, type checks and build the project already has, and, if you want, a Dependabot config for the actions it uses.
+
+**How to use:** open your project and ask your AI to set up CI.
+
+**How it works:**
+
+1. **Analyse** — finds each check command and the file that shows it. It stops if a workflow already checks pull requests, or if the project has no checks.
+2. **Ask** — only what your files cannot settle, each question with a recommended answer
+3. **Trial run** — runs the checks on your machine; it installs nothing without your yes
+4. **Design table** — you approve it before any file is written
+5. **Write** — least-privilege permissions, one job per check, actions pinned to full version tags (or commit hashes, if you prefer)
+6. **Verify and lint** — rechecks the action versions, then runs actionlint and zizmor (installing or fetching them only with your yes; otherwise they are reported as not checked)
+7. **Report** — what was and was not verified, and what you still have to do
+
+It never commits or pushes, and it does not set up publishing or deployment. Whether a check actually passes on GitHub is only known after the first run there.
+
+**Output:** `.github/workflows/ci.yml` and, if you agree, `.github/dependabot.yml`.
+
 ## Development
 
 ```bash
@@ -88,9 +110,10 @@ Manual development tools (not skills, not run by pytest):
 
 - [`benchmarks/olmocr/`](benchmarks/olmocr/README.md) — scores `write-paper-notes`' text extraction on part of olmOCR-Bench and compares it with a committed baseline
 - [`benchmarks/compare-models/`](benchmarks/compare-models/rubric.md) — runs `evaluate-paper` on several Claude models through `claude -p` and compares the reports; `check.py` checks them mechanically and `rubric.md` is the manual rubric
+- [`benchmarks/create-ci-workflow/`](benchmarks/create-ci-workflow/rubric.md) — the rubric and trial records for `create-ci-workflow`
 
-Design notes: domain terms are in [`GLOSSARY.md`](GLOSSARY.md) and design decisions in [`docs/adr/`](docs/adr/).
+Design notes: domain terms are listed in [`GLOSSARY-MAP.md`](GLOSSARY-MAP.md) and design decisions in [`docs/adr/`](docs/adr/).
 
 ## License
 
-MIT, see [`LICENSE`](LICENSE). The exception is `evaluate-paper`'s AMSTAR 2 checklist, which is CC BY 4.0 (credit the source); the MMAT file is our own paraphrase, and the tool itself belongs to its authors.
+MIT, see [`LICENSE`](LICENSE). The exceptions are `evaluate-paper`'s AMSTAR 2 checklist, which is CC BY 4.0 (credit the source), and `create-ci-workflow`'s workflow skeleton, adapted from scientific-python/cookie under the BSD 3-Clause License (notice in the file); the MMAT file is our own paraphrase, and the tool itself belongs to its authors.
