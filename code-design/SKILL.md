@@ -6,12 +6,12 @@ metadata:
   version: "1.0.0"
 ---
 
-Design new code structures or review and refactor existing code for structural clarity, deep interfaces, and clean boundaries across any programming language.
+Design new code structures or review and refactor existing code for structural clarity, deep **Interface**s, and clean **Seam**s across any programming language.
 
 ## Language and Scope
 
 - **Reply language:** Respond and discuss in the language the user is conversing in. If the conversation language is ambiguous (for example, the user sent only code or a file path), ask which language to use before proceeding. Keep code identifiers in the target codebase's language.
-- **Scope:** Focus strictly on code structure, module boundaries, contracts, responsibilities, types, and error handling. Leave software testing strategies (TDD loops, mock boundaries, test doubles) and language-specific formatter or linter style rules out of scope.
+- **Scope:** Focus strictly on code structure, **Seam**s, contracts, responsibilities, types, and error handling. Leave software testing strategies (TDD loops, mock boundaries, test doubles) and language-specific formatter or linter style rules out of scope.
 
 ## Shared Vocabulary
 
@@ -22,7 +22,7 @@ Use these exact terms consistently when analyzing designs and reporting findings
 - **Depth:** Behavior delivered per unit of interface a caller must learn (**Leverage**). Measure depth by caller value, never by implementation line count relative to the interface.
 - **Leverage:** The caller's payoff from a deep module: one implementation behind a small interface delivers substantial behavior across call sites.
 - **Locality:** The maintainer's payoff: related changes, bugs, and domain knowledge live in one place rather than forcing jumps across many small modules.
-- **Seam:** A boundary defined by an interface where behavior can vary without editing the code at that site.
+- **Seam:** The location defined by an **Interface** where behavior can vary without editing the code at that site.
 - **Adapter:** Concrete code implementing an interface at a seam. A seam with only one adapter is a false abstraction.
 - **Deletion Test:** A structural thought experiment (distinct from automated software tests): imagine deleting the module. If its complexity vanishes with it, the module is pass-through noise; if its complexity scatters back across callers, the module earns its existence.
 
@@ -31,7 +31,7 @@ Use these exact terms consistently when analyzing designs and reporting findings
 1. **Hide one changing decision:** Build each **Module** to conceal one difficult or likely-to-change design decision (such as a storage layout, wire format, or policy) behind its **Interface**, keeping every step that shares that representation secret inside the same **Module** rather than slicing along execution-order phases.
 2. **Pass the Deletion Test:** Keep only modules whose removal would scatter real complexity across callers; inline pass-through wrappers and middlemen whose complexity disappears when deleted.
 3. **Co-locate what changes together (Locality):** Group data, functions, and rules that change at the same time and for the same reason into one **Module** so a single change lands in one place.
-4. **Require two real adapters for a seam:** Introduce a standalone **Seam** (interface, port, or abstract base) only when a second real **Adapter** exists; collapse single-adapter seams.
+4. **Require two real adapters for a seam:** Introduce a standalone **Seam** (interface, port, or abstract base) only when a second real **Adapter** exists; collapse single-adapter seams. For structural design, count only real **Adapters**; whether a test double justifies a **Seam** belongs to your testing workflow.
 
 ## Workflows
 
@@ -39,9 +39,9 @@ Choose the workflow matching the user's request and satisfy every step's complet
 
 ### Mode 1: Design New Code
 
-1. **Identify changing decisions and state needs:** List the design decisions likely to change, the invariants to protect, and whether internal state mutates over time. *Done when:* every proposed boundary names the specific changing decision it hides.
+1. **Identify changing decisions and state needs:** List the design decisions likely to change, the invariants to protect, and whether internal state mutates over time. *Done when:* every proposed **Module** names the specific changing decision it hides.
 2. **Load matching topic references:** Open every triggered reference listed under `## Topic References` for the constructs involved. *Done when:* all relevant topic files are loaded into context.
-3. **Design important interfaces at least twice:** For each key **Module** or public boundary, sketch at least two genuinely distinct designs under contrasting constraints (such as minimal entry points, broadest caller generality, simplest common-case call, or explicit ports-and-adapters **Seam**). Compare the alternatives on **Depth** (**Leverage**), **Locality**, and **Seam** placement before choosing or synthesizing the final shape. *Done when:* at least two distinct interface options and their trade-offs on depth, locality, and seams are compared explicitly.
+3. **Design important interfaces at least twice:** For each key **Module** or public **Interface**, sketch at least two genuinely distinct designs under contrasting constraints (such as minimal entry points, broadest caller generality, simplest common-case call, or explicit ports-and-adapters **Seam**). Compare the alternatives on **Depth** (**Leverage**), **Locality**, and **Seam** placement before choosing or synthesizing the final shape. *Done when:* at least two distinct interface options and their trade-offs on depth, locality, and seams are compared explicitly.
 4. **Finalize contracts and self-check:** Specify signatures, invariants, and error handling, then audit the design against the Four Core Principles, Universal Expression Rules, and every rule in the loaded topic references, resolving all violations before presenting. *Done when:* every applicable rule passes with zero unresolved red flags.
 
 ### Mode 2: Review or Refactor Existing Code
@@ -55,7 +55,7 @@ Choose the workflow matching the user's request and satisfy every step's complet
 
 Apply these four rules on every design and review task:
 
-- **Name for intent and align with the project glossary:** Name constructs after their purpose and domain role rather than their implementation mechanism or raw data type. Use one consistent term from the project's `GLOSSARY.md` per concept system-wide, and scale name length to visibility scope—compact in tight local scopes, descriptive across wider module boundaries—with clear, unabbreviated words.
+- **Name for intent and align with the project glossary:** Name constructs after their purpose and domain role rather than their implementation mechanism or raw data type. Use one consistent term from the project's `GLOSSARY.md` per concept system-wide, and scale name length to visibility scope—compact in tight local scopes, descriptive across wider **Module** **Interface**s—with clear, unabbreviated words.
 - **Turn naming friction into responsibility splits:** Treat struggle to find a clear name—or reliance on `And`, `Or`, `Manager`, `Helper`, `Util`, or `Processor`—as a structural diagnostic. First write out the completely honest, unabbreviated long name stating everything the construct does, then split out the unrelated clauses into separate functions, parameter objects, value objects, or modules.
 - **Comment interface contracts and rationale, refactoring obscure code first:** Reserve comments for what code cannot express directly: **Interface** contracts (what an instance represents, units, ownership, preconditions, postconditions, and any unencoded ordering or error rules), design rationale (*why* a choice was made), and cross-site coupling notes. When tricky code needs a comment to explain how it works, refactor the code (extract an intent-named function, rename, tighten types) instead of commenting around it; when an **Interface** comment resists staying concise, simplify the **Interface** first.
 - **Recommend an ADR only when all three criteria hold:** Propose or write an Architecture Decision Record only when a decision simultaneously is (1) difficult or costly to reverse, (2) surprising to a reader without historical context, and (3) the outcome of weighing genuine trade-offs among multiple viable options.

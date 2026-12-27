@@ -1,6 +1,6 @@
 # Dependency Direction and Wiring
 
-Use these rules both to shape dependency boundaries and object-graph wiring in new code and as a red-flag checklist when reviewing or refactoring existing code. Every rule violation in existing code is a concrete refactoring target.
+Use these rules both to shape dependency **Seam**s and object-graph wiring in new code and as a red-flag checklist when reviewing or refactoring existing code. Every rule violation in existing code is a concrete refactoring target.
 
 ## Dependency Direction and External Service Interfaces
 
