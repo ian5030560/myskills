@@ -221,7 +221,7 @@ Metz 描述錯誤抽象的形成過程：看到重複就抽出抽象；新需求
 - **Rule of Three**（Don Roberts，經 Fowler《Refactoring》流傳）：martinfowler.com 沒有對應頁面，第 3 章摘錄中也沒有；只見於維基百科與部落格，未寫入正文。需要：使用者自己的《Refactoring》第 2 章（Principles in Refactoring）。
 - **"Don't design with interfaces, discover them"**：本輪再查仍**找不到 Pike 本人的文字**。不在 go-proverbs.github.io 列出的 19 條 Go Proverbs 中；不在他的 SPLASH 2012 講稿 [SPL]；golang-nuts 的相關討論串（如 "Origin of Go's interface design"）中沒有他這樣說；*100 Go Mistakes* 的網站版只標「Rob Pike」而不附出處；其他都是部落格轉述。Wayback Machine 上的 Google+ 存檔與 Twitter／X 無法以本工具讀取。因此這句話**不能歸給 Pike**，本文件也沒有在正文中使用它。Pike 本人公開表達過的相近立場是：型別階層需早早設計而鼓勵過度設計，Go 以隱式滿足的小介面讓程式隨成長調整 [SPL]，以及「介面越大，抽象越弱」[GP]。2026-12-23 以瀏覽器人工查 Wayback Machine：Pike 的 Google+ 帳號是 plus.google.com/101960720994009339267（存檔頁標題 "Rob Pike - Google+"）；CDX 列出約 20 個存檔網址（個人頁、/about、/posts 與十幾篇單篇貼文）。已搜尋的只有 /posts 唯一一份存檔（2013-05-23，涵蓋 2012-10-17 到 2013-05-21 的貼文），沒有這句話。其餘存檔（各年份的個人頁、單篇貼文）因 Internet Archive 回傳 503「Temporarily Offline」沒能讀完。之後要續查：等 Internet Archive 恢復後，用 CDX（`/cdx/search/cdx?url=plus.google.com/101960720994009339267*`）列出全部存檔，逐篇搜尋 "design with interfaces"、"discover"。
 - **Hickey "Simple Made Easy"**：InfoQ 沒有官方逐字稿；引用的是 InfoQ 自己寫的節目筆記，是轉述而非 Hickey 原話。Clojure rationale [CLJ] 是 Hickey 本人的文字。
-- **Diederich "Stop Writing Classes"**：只讀到 PyCon 官方議程頁的摘要與說明，影片內容未看，演講中的具體例子與規則未驗證。
+- **Diederich "Stop Writing Classes"**：除 PyCon 官方議程頁外，2026-12-26 已核對 PyVideo 官方歸檔頁面 [PYVID]（確認日期 2012-03-09、YouTube 連結與官方摘要；詳見 [unverified-sources-followup.md](unverified-sources-followup.md)）；頁面無逐字稿，影片內容未看，演講中的具體例子與規則仍未驗證。
 - **Brett Cannon 的文章** [BC] 是 Python 核心開發者在 Microsoft Python 部落格上的個人建議，不是 Python 官方規範；Python 官方文件中沒有找到關於「函式還是類別」的指引。
 - **Beck 的凝聚與耦合文章**是付費內容，只讀到公開預覽；「抽出凝聚子元素或把不耦合的子元素移走」只見於付費文章的標題與圖說。*Tidy First?* 與 *Implementation Patterns* 未讀。
 - **Cook 2009** 讀的是作者 UT Austin 網頁上 Drafts 目錄的 PDF，內含 ACM OOPSLA 2009 版權聲明；未與 ACM Digital Library 的正式版逐字比對。
@@ -240,6 +240,7 @@ Metz 描述錯誤抽象的形成過程：看到重複就抽出抽象；新需求
 - [SME] InfoQ, "Simple Made Easy"（Rich Hickey, Strange Loop 2011-10-20；引用的是 InfoQ 的節目筆記）：https://www.infoq.com/presentations/Simple-Made-Easy/
 - [BND] G. Bernhardt, "Boundaries," SCNA 2012（Destroy All Software 演講頁）：https://www.destroyallsoftware.com/talks/boundaries
 - [PYC] PyCon US 2012, "Stop Writing Classes"（Jack Diederich，2012-03-09；官方議程頁的摘要與說明）：https://us.pycon.org/2012/schedule/presentation/352/
+- [PYVID] PyVideo.org, "Stop Writing Classes"（Jack Diederich, PyCon US 2012；含官方摘要與影片連結，無逐字稿）：https://pyvideo.org/pycon-us-2012/stop-writing-classes.html
 - [BC] B. Cannon, "Idiomatic Python: functions versus classes," Microsoft Python Blog, 2017-09-29：https://devblogs.microsoft.com/python/idiomatic-python-functions-versus-classes
 - [RC] M. Fowler, Refactoring catalog（各頁只有圖例與交叉參照）：https://refactoring.com/catalog/ ——extractClass、inlineClass、combineFunctionsIntoClass、replaceFunctionWithCommand、introduceParameterObject、replacePrimitiveWithObject、replaceConditionalWithPolymorphism（例：https://refactoring.com/catalog/extractClass.html）
 - [SM] M. Fowler with K. Beck, "When to Start Refactoring Code—and When to Stop"（《Refactoring》第 2 版第 3 章 Bad Smells in Code 的摘錄，InformIT／Pearson 發布，24 頁，每頁一個 smell；以 `&seqNum=N` 翻頁，本文用到 4、7、8、9、10、11、12、14、15、18、20、22、23 頁）：https://www.informit.com/articles/article.aspx?p=2952392
