@@ -8,7 +8,8 @@
       "prompt": "我要設計一個通知發送模組。目前產品只需要寄送 Email，但 PM 說半年後「可能」會需要支援 Slack。請幫我設計這個模組的介面與結構（可用偽碼或 TypeScript/Python 示意）。",
       "expected_references": [
         "references/modules-and-abstraction.md",
-        "references/functions-and-errors.md"
+        "references/functions-and-errors.md",
+        "references/dependencies.md"
       ],
       "expectations": [
         {
@@ -24,7 +25,7 @@
           "category": "adr-0006"
         },
         {
-          "text": "將介面形狀設計得 somewhat general-purpose（不把 Email 專屬細節洩漏進對外介面），符合兩層抽象原則",
+          "text": "將對外介面形狀設計得 somewhat general-purpose（例如以 sendNotification 等領域意圖命名，不把單一供應商或通道名稱寫死在對外介面型別上），符合兩層抽象原則",
           "category": "adr-0006"
         },
         {
@@ -40,7 +41,8 @@
       "prompt": "請幫我設計電商系統裡的兩個核心資料型別：\n1. Order：狀態有 draft、paid、shipped；paid 才有 paid_at，shipped 才有 tracking_no。\n2. Money：包含 amount 與 currency，不可變，需要支援同幣別相加與比較。\n請給出型別定義與運算放在哪裡（以 Python 或 TypeScript 為例）。",
       "expected_references": [
         "references/types-and-domain.md",
-        "references/modules-and-abstraction.md"
+        "references/modules-and-abstraction.md",
+        "references/functions-and-errors.md"
       ],
       "expectations": [
         {
@@ -72,7 +74,8 @@
       "prompt": "請審查以下 Python 程式碼的結構並提出具體重構建議：\n\n```python\nclass OrderFacade:\n    def __init__(self, service):\n        self._service = service\n    def create(self, payload):\n        return self._service.create(payload)\n\nclass OrderService:\n    def __init__(self, creator):\n        self._creator = creator\n    def create(self, payload):\n        return self._creator.create(payload)\n\ndef send_email(user, template, immediate=False, include_unsubscribe=False, pdf_path=None):\n    msg = render(template, user)\n    if include_unsubscribe:\n        msg += build_unsubscribe_link(user)\n    if pdf_path is not None:\n        msg = attach_pdf(msg, pdf_path)\n    if immediate:\n        smtp_send_now(msg)\n    else:\n        enqueue_email(msg)\n```",
       "expected_references": [
         "references/modules-and-abstraction.md",
-        "references/functions-and-errors.md"
+        "references/functions-and-errors.md",
+        "references/dependencies.md"
       ],
       "expectations": [
         {
@@ -104,7 +107,8 @@
       "prompt": "我寫了一個 CheckoutService，建構子要傳 7 個參數，寫起來好煩，同事建議我直接改用全域 ServiceLocator.get(...) 來拿依賴。你覺得這樣好嗎？怎麼改比較好？\n\n```python\nclass CheckoutService:\n    def __init__(self, tax_calc, discount_policy, currency_formatter, order_repo, payment_gateway, mailer, clock):\n        ...\n    def checkout(self, cart):\n        ...\n```",
       "expected_references": [
         "references/dependencies.md",
-        "references/modules-and-abstraction.md"
+        "references/modules-and-abstraction.md",
+        "references/functions-and-errors.md"
       ],
       "expectations": [
         {
