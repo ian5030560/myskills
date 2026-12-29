@@ -4,9 +4,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository overview
 
-"myskills" is a personal collection of Agent Skills, distributed via `npx skills add ian5030560/myskills --skill <name>`. Two independent skills live here:
+"myskills" is a personal collection of Agent Skills, distributed via `npx skills add ian5030560/myskills --skill <name>`. Three independent skills live here:
 - `write-paper-notes/` — PDF → structured Markdown paper-notes pipeline
 - `evaluate-paper/` — PDF paper appraisal: identity card, external assessment, content judgement, usage label
+- `code-design/` — language-agnostic code structure design and review/refactoring guidance
 
 The repo root also contains an activated Python venv (`Include/`, `Lib/`, `Scripts/`, `pyvenv.cfg`) a vendored `.agents/skills/skill-creator/`, and `skills-lock.json` (the skills CLI's record of locally installed development skills) — all gitignored, not part of the project source.
 
@@ -79,6 +80,13 @@ Appraises one PDF paper against the user's research question; steps are in `eval
 4. **Content judgement (AI)** — the five rules in `references/content-judgement.md`; each outcome is ok / concern / not enough information with a location.
 5. **Conclusion** — usage label 主報告 / 背景 / 比較 / 暫不使用 first, then 仍需確認. No scores; among the metrics only retraction can change the label. A paper unrelated to the question (item 2 not even adjacent) is 暫不使用.
 6. **Write and save** — the report is written to `<temp>/evaluate-paper/<pdf-stem>/appraisal.md` (with `metrics.json`), self-checked against `references/report-format.md` and `content-judgement.md`, shown in a condensed view (conclusion, count of items still to confirm, a line when the retraction check is incomplete, article ID card; full text on request), and copied to `<output-dir>/<pdf-stem>/appraisal.md` only when the user agrees.
+
+### `code-design/` skill
+Language-agnostic guidance for designing new code structure and reviewing or refactoring existing code; pure Markdown (`code-design/SKILL.md` plus four one-level-deep topic files in `references/`), no scripts or assets, replying in the user's conversation language. Domain terms (模組, 介面, 深度, Leverage, Locality, 接縫, Adapter, 刪除測試) live in `GLOSSARY.md`; scope exclusions (no TDD/mocks/test doubles, no formatter/linter syntax rules) and single-stance resolutions for literature disagreements live in `docs/adr/0006-code-design-scope-and-stances.md` (**Depth** measured as caller **Leverage** rather than implementation length; unmutated data kept as pure data vs mutating state encapsulated with behavior; two-tier abstraction keeping concrete **Interface** shapes somewhat general-purpose while requiring two real **Adapters** for standalone **Seams**; explicit dependency reception wired via Pure DI in a Composition Root by default, allowing a single Service Locator lookup only at the entry point or legacy framework boundary); the spec is `.scratch/class-function-design/spec.md`.
+
+`SKILL.md` holds the shared vocabulary, four core principles, four universal expression rules (intent naming aligned with `GLOSSARY.md`, honest-long-name responsibility splits, contract/rationale comments after refactoring obscure code, three-criterion ADR gate), and two workflows that load only the triggered topic references (`references/functions-and-errors.md`, `references/modules-and-abstraction.md`, `references/types-and-domain.md`, `references/dependencies.md`), each doubling as design rules and review red-flag checklist:
+1. **Mode 1: Design New Code** — identify changing decisions and state-mutation needs → load triggered topic references → design key interfaces at least twice under contrasting constraints and compare **Depth**, **Locality**, and **Seam** placement → finalize contracts and self-check against every loaded rule.
+2. **Mode 2: Review or Refactor Existing Code** — prioritize high-churn hotspots → scan for cross-module jump friction and run the **Deletion Test** on wrappers and single-adapter seams → load triggered topic references → report each violation with its location, trade-off rationale, and concrete refactoring move.
 
 `tests/test_skill_files.py` checks every skill folder (a top-level, non-hidden directory with a `SKILL.md`) against the Agent Skills spec: frontmatter limited to `name`/`description`/`license`/`compatibility`/`metadata`/`allowed-tools` (`metadata` values must be strings, so `version` lives at `metadata.version`), `name` rules and folder match, description limits, `SKILL.md` under 500 lines, references one level deep, referenced paths exist, and no file under `references/`, `scripts/` or `assets/` that `SKILL.md` doesn't mention. Writing quality is not tested. Rule sources are in `.scratch/evaluate-paper/research/agent-skills-spec.md`.
 

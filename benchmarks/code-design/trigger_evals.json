@@ -1,0 +1,14 @@
+[
+  {"query": "我要設計一個新的訂單取消模組，不確定該怎麼切分介面與類別", "should_trigger": true},
+  {"query": "這段 Python 檔案一直改一直壞，幫我看看有哪些結構壞味道可以重構", "should_trigger": true},
+  {"query": "這個資料結構只有三個欄位而且不會改，我該寫成 class 還是純 dict/dataclass？", "should_trigger": true},
+  {"query": "My Order class has a status string and 5 nullable fields—how should I tighten the types?", "should_trigger": true},
+  {"query": "Review whether this ServiceLocator call should be replaced with explicit constructor injection", "should_trigger": true},
+  {"query": "這個函式有四個 bool 參數而且常常漏傳，幫我重新設計它的簽名跟錯誤處理", "should_trigger": true},
+  {"query": "幫我規劃結帳功能的 TDD 紅綠循環跟單元測試 mock 策略", "should_trigger": false},
+  {"query": "幫我調整 ruff 和 prettier 的排版縮排與 import 排序規則", "should_trigger": false},
+  {"query": "把這份 pytest 測試的 fixture 改寫成假 HTTP server", "should_trigger": false},
+  {"query": "幫我把這篇 PDF 論文整理成結構化學習筆記", "should_trigger": false},
+  {"query": "Check why my GitHub Actions CI workflow is failing on Windows", "should_trigger": false},
+  {"query": "Write a SQL migration script to add an index on orders.created_at", "should_trigger": false}
+]
