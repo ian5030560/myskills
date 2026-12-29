@@ -100,7 +100,19 @@ Write the report to `<work folder>/appraisal.md`, replacing any earlier file of 
 
 ### 7. Show and save
 
-Show the full report in the conversation. Its last line gives the work-folder path of `appraisal.md` and asks whether to save it to `<output-dir>/<pdf-stem>/appraisal.md` (`<output-dir>` defaults to the current directory). If the user agrees, copy the file; do not regenerate it. If the user asked up front to save, or named an output location, copy it right after showing the report and say where it went. The work folder is not cleaned up.
+The full report lives in `appraisal.md`. The reply in the conversation is a condensed view made of exactly the blocks below, in this order, in the report's wording. The *still to confirm* list, checklist, metrics and content judgement are read in the file.
+
+1. The conclusion: usage label and reason.
+2. A single line such as "5 items still to confirm, listed in the report file" (the count only), or that there are none.
+3. Only when the retraction check failed, is incomplete or was not run (the script failed, `retraction.status` is `unknown`, `complete` is false, or a short report): one line saying so.
+4. The article ID card.
+5. The last line, as rule 14 of `references/report-format.md` describes (`<output-dir>` defaults to the current directory).
+
+The reply starts at block 1 and ends at block 5, and each block is followed directly by the next: block 2 is its one sentence, and after the ID card's fields comes the last line. How a title candidate or version was chosen, the metrics and the retraction result are already in the file.
+
+This view exists only in the reply: `appraisal.md` keeps the full layout of `references/report-format.md`, with the *still to confirm* list under the conclusion. A short report uses the same view. Show the full report in the conversation when the user asks for it.
+
+If the user agrees to save, copy the file; do not regenerate it. If the user asked up front to save, or named an output location, copy it before replying, so that the last line can give the saved path. The work folder is not cleaned up.
 
 ## Out of scope
 
