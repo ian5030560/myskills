@@ -1,0 +1,182 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  test-write-paper-notes:
+    name: Test write-paper-notes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.15"
+
+      - name: Install dependencies
+        run: pip install PyMuPDF Pillow PyYAML pytest pylint
+
+      - name: Test write-paper-notes
+        run: pytest tests/write_paper_notes/
+
+  test-evaluate-paper:
+    name: Test evaluate-paper
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.15"
+
+      - name: Install dependencies
+        run: pip install PyMuPDF Pillow PyYAML pytest pylint
+
+      - name: Test evaluate-paper
+        run: pytest tests/evaluate_paper/
+
+  test-compare-models:
+    name: Test compare-models
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.15"
+
+      - name: Install dependencies
+        run: pip install PyMuPDF Pillow PyYAML pytest pylint
+
+      - name: Test compare-models
+        run: pytest tests/compare_models/
+
+  test-skill-files:
+    name: Test skill files
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.15"
+
+      - name: Install dependencies
+        run: pip install PyMuPDF Pillow PyYAML pytest pylint
+
+      - name: Test skill files
+        run: pytest tests/test_skill_files.py
+
+  lint-write-paper-notes:
+    name: Lint write-paper-notes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.15"
+
+      - name: Install dependencies
+        run: pip install PyMuPDF Pillow PyYAML pytest pylint
+
+      - name: Lint write-paper-notes
+        run: pylint write-paper-notes/scripts/*.py --rcfile=.pylintrc
+
+  lint-evaluate-paper:
+    name: Lint evaluate-paper
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.15"
+
+      - name: Install dependencies
+        run: pip install PyMuPDF Pillow PyYAML pytest pylint
+
+      - name: Lint evaluate-paper
+        run: pylint evaluate-paper/scripts/*.py --rcfile=.pylintrc
+
+  lint-olmocr:
+    name: Lint olmocr benchmark
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.15"
+
+      - name: Install dependencies
+        run: pip install PyMuPDF Pillow PyYAML pytest pylint
+
+      - name: Lint olmocr benchmark
+        run: pylint benchmarks/olmocr/*.py --rcfile=.pylintrc
+
+  lint-compare-models:
+    name: Lint compare-models benchmark
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.15"
+
+      - name: Install dependencies
+        run: pip install PyMuPDF Pillow PyYAML pytest pylint
+
+      - name: Lint compare-models benchmark
+        run: pylint benchmarks/compare-models/*.py --rcfile=.pylintrc

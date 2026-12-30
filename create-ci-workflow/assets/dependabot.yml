@@ -1,0 +1,19 @@
+# Dependabot config for the create-ci-workflow skill. Copied as is to
+# .github/dependabot.yml, without this header block (down to the "----" line);
+# into an existing config, only the github-actions item under updates: is added.
+# Only GitHub Actions; weekly; a release must be 7 days old before it is
+# proposed; all action updates in one pull request.
+# ----
+
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        patterns:
+          - "*"
