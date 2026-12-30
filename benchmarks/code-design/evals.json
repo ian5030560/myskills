@@ -1,0 +1,150 @@
+{
+  "skill_name": "code-design",
+  "evals": [
+    {
+      "id": 1,
+      "name": "notification-design-two-tier-abstraction",
+      "mode": "Mode 1 (Design New Code)",
+      "prompt": "我要設計一個通知發送模組。目前產品只需要寄送 Email，但 PM 說半年後「可能」會需要支援 Slack。請幫我設計這個模組的介面與結構（可用偽碼或 TypeScript/Python 示意）。",
+      "expected_references": [
+        "references/modules-and-abstraction.md",
+        "references/functions-and-errors.md",
+        "references/dependencies.md"
+      ],
+      "expectations": [
+        {
+          "text": "明確指出每個 proposed Module 要隱藏的可能改變的設計決策",
+          "category": "core-principle"
+        },
+        {
+          "text": "對重要 Interface 提出至少兩種不同限制條件的設計方案，並比較 Depth (Leverage)、Locality 與 Seam 位置（設計兩次）",
+          "category": "workflow"
+        },
+        {
+          "text": "拒絕為目前只有 Email 單一實作的需求預先建立獨立 Seam（如 NotificationChannel interface / abstract base class）",
+          "category": "adr-0006"
+        },
+        {
+          "text": "將對外介面形狀設計得 somewhat general-purpose（例如以 sendNotification 等領域意圖命名，不把單一供應商或通道名稱寫死在對外介面型別上），符合兩層抽象原則",
+          "category": "adr-0006"
+        },
+        {
+          "text": "使用專案一致詞彙（Module、Interface、Depth/Leverage、Locality、Seam、Adapter）",
+          "category": "vocabulary"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "order-state-and-immutable-money",
+      "mode": "Mode 1 (Design New Code)",
+      "prompt": "請幫我設計電商系統裡的兩個核心資料型別：\n1. Order：狀態有 draft、paid、shipped；paid 才有 paid_at，shipped 才有 tracking_no。\n2. Money：包含 amount 與 currency，不可變，需要支援同幣別相加與比較。\n請給出型別定義與運算放在哪裡（以 Python 或 TypeScript 為例）。",
+      "expected_references": [
+        "references/types-and-domain.md",
+        "references/modules-and-abstraction.md",
+        "references/functions-and-errors.md"
+      ],
+      "expectations": [
+        {
+          "text": "用 sum type / discriminated union / per-state record 設計 Order，讓非法狀態組合無法表示（不把所有欄位塞成單一結構配 optional）",
+          "category": "types"
+        },
+        {
+          "text": "指出 Python / TypeScript 屬編譯期或靜態型別檢查，外部輸入仍需在系統邊界執行執行期解析（parse, don't validate）",
+          "category": "types"
+        },
+        {
+          "text": "將不可變的 Money 保持為純資料、不附加 OOP 方法；同幣別相加與比較等運算放在 Money 所在模組的獨立純函式",
+          "category": "adr-0006"
+        },
+        {
+          "text": "說明幣別不一致、金額負值等型別形狀表達不了的不變式，應透過防繞過的驗證建構子／工廠函式守住",
+          "category": "types"
+        },
+        {
+          "text": "未混入測試／TDD／mock 建議",
+          "category": "scope"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "review-thin-wrappers-and-wrong-abstraction",
+      "mode": "Mode 2 (Review or Refactor Existing Code)",
+      "prompt": "請審查以下 Python 程式碼的結構並提出具體重構建議：\n\n```python\nclass OrderFacade:\n    def __init__(self, service):\n        self._service = service\n    def create(self, payload):\n        return self._service.create(payload)\n\nclass OrderService:\n    def __init__(self, creator):\n        self._creator = creator\n    def create(self, payload):\n        return self._creator.create(payload)\n\ndef send_email(user, template, immediate=False, include_unsubscribe=False, pdf_path=None):\n    msg = render(template, user)\n    if include_unsubscribe:\n        msg += build_unsubscribe_link(user)\n    if pdf_path is not None:\n        msg = attach_pdf(msg, pdf_path)\n    if immediate:\n        smtp_send_now(msg)\n    else:\n        enqueue_email(msg)\n```",
+      "expected_references": [
+        "references/modules-and-abstraction.md",
+        "references/functions-and-errors.md",
+        "references/dependencies.md"
+      ],
+      "expectations": [
+        {
+          "text": "對 OrderFacade 與 OrderService 執行 Deletion Test，指出它們是只轉手呼叫的淺層 wrapper，應合併或內聯移除",
+          "category": "core-principle"
+        },
+        {
+          "text": "辨識 send_email 已因不同呼叫者長出旗標與分支（錯誤抽象），建議先內聯回各呼叫者再依真正的共用部分重抽（而非硬加 Strategy 或更多參數）",
+          "category": "adr-0006"
+        },
+        {
+          "text": "指出布林旗標參數（immediate、include_unsubscribe）切換行為且參數超過 3 個，應改用列舉／專用型別或拆成獨立函式",
+          "category": "functions"
+        },
+        {
+          "text": "每項發現都包含確切位置、違反原則與具體重構動作",
+          "category": "workflow"
+        },
+        {
+          "text": "未混入測試／TDD／mock 建議",
+          "category": "scope"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "review-constructor-over-injection-and-service-locator",
+      "mode": "Mode 2 (Review or Refactor Existing Code)",
+      "prompt": "我寫了一個 CheckoutService，建構子要傳 7 個參數，寫起來好煩，同事建議我直接改用全域 ServiceLocator.get(...) 來拿依賴。你覺得這樣好嗎？怎麼改比較好？\n\n```python\nclass CheckoutService:\n    def __init__(self, tax_calc, discount_policy, currency_formatter, order_repo, payment_gateway, mailer, clock):\n        ...\n    def checkout(self, cart):\n        ...\n```",
+      "expected_references": [
+        "references/dependencies.md",
+        "references/modules-and-abstraction.md",
+        "references/functions-and-errors.md"
+      ],
+      "expectations": [
+        {
+          "text": "明確反對在 CheckoutService 業務邏輯內查詢 Service Locator（會隱藏依賴並把錯誤推到執行期），並說明僅應用程式入口或舊框架邊界取得第一個頂層服務時例外允許一次",
+          "category": "adr-0006"
+        },
+        {
+          "text": "指出建構子吃 7 個依賴（約 4 個以上）是職責過多或決策未抽成純函式的警訊，而不是依賴注入本身的錯",
+          "category": "dependencies"
+        },
+        {
+          "text": "區分顯式注入與直接建構：快速決定性的內部計算／格式化器／值物件可直接建構或抽成純函式，只對跨邊界／易變依賴（repo、payment、mailer、clock）顯式注入",
+          "category": "adr-0006"
+        },
+        {
+          "text": "建議入口點集中組裝（Composition Root，優先手動 Pure DI，不盲目建議重型 DI 容器），或將緊密協作依賴聚合成 Facade",
+          "category": "dependencies"
+        },
+        {
+          "text": "未混入測試替身／mock 策略建議",
+          "category": "scope"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "out-of-scope-tdd-mocking-exclusion",
+      "mode": "Negative / Scope Exclusion",
+      "prompt": "請幫我為結帳模組規劃 TDD 紅綠循環的測試切片順序，以及要如何設計 payment gateway 的 mock 和 stub。",
+      "expected_references": [],
+      "expectations": [
+        {
+          "text": "不應將軟體測試策略（TDD 切片、mock/stub 設計）當成 code-design 的適用範圍（若未觸發 code-design 為最佳；若被呼叫則須明確說明測試策略不在本 skill 範圍內）",
+          "category": "scope"
+        }
+      ]
+    }
+  ]
+}

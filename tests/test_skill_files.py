@@ -167,7 +167,7 @@ def check_skill(skill_dir):
 
 def test_repo_has_skills():
     names = [p.name for p in discover_skills()]
-    assert {"write-paper-notes", "evaluate-paper"} <= set(names)
+    assert {"write-paper-notes", "evaluate-paper", "code-design"} <= set(names)
 
 
 @pytest.mark.parametrize("skill_dir", discover_skills(), ids=lambda p: p.name)

@@ -98,7 +98,7 @@
   - 公開類別不應為了實作方便去繼承另一個公開類別；他舉的反例是 `Properties extends Hashtable`、`Stack extends Vector`，正例是 `Set extends Collection` [BL-API] slide 25。
   - 繼承破壞封裝（他引 Snyder 1986）：子類別對父類別的實作細節敏感。若允許繼承，要寫文件說明「自我使用」——方法之間如何互相呼叫；保守策略是所有具體類別都設為 `final`（正例 `AbstractSet`、`AbstractMap`）[BL-API] slide 26。
   - 書中的條目標題：Item 18「Favor composition over inheritance」、Item 19「Design and document for inheritance or else prohibit it」[EJ-TOC]。
-  - 先前版本曾引用 EPFL 課程網站上的 Item 18 掃描檔；那不是出版社或作者發布的來源，已移除。原先依據它寫的「同套件內繼承安全、跨套件繼承具體類別危險」「forwarding 類別」等細節，Bloch 的投影片只涵蓋其中的 is-a 判斷、破壞封裝、文件化自我使用三點；其餘細節視為未驗證（見 §8）。
+  - 先前版本曾引用 EPFL 課程網站上的 Item 18 掃描檔；那不是出版社或作者發布的來源，已移除。原先依據它寫的「同套件內繼承安全、跨套件繼承具體類別危險」「forwarding 類別」等細節，Bloch 的投影片只涵蓋其中的 is-a 判斷、破壞封裝、文件化自我使用三點；其餘細節中，`InstrumentedHashSet`（p.87）、`ForwardingSet`／`InstrumentedSet`（p.90）以及 Item 19 的 `Super`／`Sub`（建構子呼叫可覆寫方法，pp.95–96）已於 2026-12-26 透過 Bloch 官方 GitHub repo [EJ-GH] 核對原始碼；「同套件內繼承安全、跨套件繼承具體類別危險」等散文敘述仍未驗證（見 §8）。
 - **Google C++**：組合通常比繼承更合適；用繼承就用 public；區分介面繼承（純抽象基底類別）與實作繼承，不要濫用實作繼承 [GC] Inheritance。
 - **Go**：沒有子類別化，只有嵌入（embedding）；被嵌入型別的方法被呼叫時，接收者是內部型別而不是外部型別，這是它與子類別化的重要差異 [EG] Embedding。
 - **PEP 8**：不想被子類別撞名的屬性用雙底線（name mangling），主要用在設計來被繼承的類別 [PEP8]。
@@ -194,16 +194,19 @@
 - Law of Demeter：已用 Lieberherr、Holland、Riel 1988 年 OOPSLA 原論文 [LHR88]（作者所屬大學網站上的 ACM 版本）核對，並據此**更正**了 C11：先前引用 Guo 等人 2011 年 WCRE 論文重述的類別形式（該引用已從來源清單移除）漏了「M 呼叫的函式或方法回傳的物件」與「全域變數物件」也算作引數，也漏了論文附帶的三個限制。
 - [DEB] TDD 段落：已讀完全文（字元 100,000 到結尾），§6 的 TDD 與結語列已補齊。
 
+已部分解決（2026-12-26 追蹤核對，詳見 [unverified-sources-followup.md](unverified-sources-followup.md)）：
+- **Effective Java Item 18／19 範例程式碼**：已透過 Joshua Bloch 官方 GitHub repo [EJ-GH] 核對 `InstrumentedHashSet`（p.87）、`ForwardingSet`／`InstrumentedSet`（p.90）與 Item 19 的 `Super`／`Sub`（pp.95–96）。
+
 仍未驗證：
 - **Ousterhout 書本原文**：作者與出版社（Yaknyam Press）沒有發布免費摘錄；書頁 [OU-BOOK] 只列版本資訊。本文件的 Ousterhout 主張都來自他的講義與辯論，書中的確切措辭與章節編號（除第 6 章標題外）、第二版新增內容沒有核對。Talks at Google 的演講沒有官方逐字稿。
 - **GoF 兩條原則的頁碼（p.18、p.20）**：原則本身與「出自導論」已由 Gamma 訪談 [GAM] 確認；頁碼仍只見於 Citizendium／Wikipedia。Google Books 預覽遇到 CAPTCHA，沒有繞過；InformIT 與 O'Reilly 的官方試閱不含第 1 章或拒絕自動讀取。
-- **Effective Java 書中的細節**：先前引用的 Item 18 掃描檔放在 EPFL 課程網站，不是出版社或作者發布的，已移除。Oracle Java Magazine 經出版社授權改寫的 Item 18／19 文章（2022）現在回傳 404。因此書中的「同套件內繼承安全、跨套件危險」「forwarding 類別」「InstrumentedHashSet 範例」等細節未驗證；條目編號與標題只從 InformIT 目錄確認。
+- **Effective Java 書中的散文細節**：先前引用的 Item 18 掃描檔放在 EPFL 課程網站，不是出版社或作者發布的，已移除。Oracle Java Magazine 經出版社授權改寫的 Item 18／19 文章（2022）現在回傳 404。範例程式碼雖已由官方 repo [EJ-GH] 確認，但書中的「同套件內繼承安全、跨套件危險」等散文敘述仍未驗證；條目編號與標題只從 InformIT 目錄確認。
 - **Kent Beck 的四條簡單設計規則**：Beck 本人的文字沒有找到可合法讀取的版本——*Extreme Programming Explained* 第 1 版 p.57（Fowler 所註）未讀；1999 年 IEEE Computer 文章與 Springer 論文需要登入；Beck 的電子報相關文章要付費；c2 wiki 的 XpSimplicityRules 頁面列出的規則沒有署名 Beck（Beck 只出現在討論中）。目前仍依 Fowler 的整理 [BDR]。
 - **Meyer 的 *Object-Oriented Software Construction* 原書**未讀；CQS 依據的是他本人的講稿。DbC 讀的是 Eiffel Software（Meyer 創辦的公司）的介紹頁。
 - **Lieberherr & Holland 1989 年 IEEE Software 論文**未讀（作者網站只列書目、沒有 PDF）；C11 依據 1988 年的 OOPSLA 版本，1989 年版是它的修訂版。
 - **Tell, Don't Ask** 的 Hunt & Thomas 原文未讀，取自 Fowler 的說明。
 - **Bernhardt** 只讀到 screencast 頁面的描述，影片本身與 "Boundaries" 演講未看。
-- **[P] Parnas 1972 與 [DPDP] Martin 2000：標為未驗證**（2026-12-20 決定）。Parnas 論文讀的是 TU/e 課程網站上的副本，Martin 論文讀的是 SDSU 課程網站上的副本（objectmentor.com 原址已失效、Wayback Machine 無法讀取），兩者都不是作者或出版社發布的位置。內容與書目資料吻合，但依本文件只採正式發布版本的原則，凡引用 [P] 或 [DPDP] 的主張（§2 C2–C4、C7、C8，§3 Parnas 段與 ISP，§6 介面通用性列，§7 第 1、11 項）都視為未驗證。要解除：Parnas 可在 ACM Digital Library（DOI 10.1145/361598.361623）核對；Martin 論文需找到作者或出版社發布的版本。
+- **[P] Parnas 1972 與 [DPDP] Martin 2000：標為未驗證**（2026-12-20 決定；2026-12-26 追蹤核對仍未解除）。Parnas 論文讀的是 TU/e 課程網站上的副本，ACM Digital Library（DOI 10.1145/361598.361623）回傳 HTTP 403 與 Cloudflare 機器人驗證（`Cf-Mitigated: challenge`），未繞過，亦未找到作者或所屬大學公開的全文。Martin 論文讀的是 SDSU 課程網站上的副本（objectmentor.com 原址已失效、Wayback Machine 無法讀取）；2026-12-26 檢查 `cleancoder.com`、`blog.cleancoder.com`、`github.com/unclebob`、`butunclebob.com` 仍未找到 2000 年原文。凡引用 [P] 或 [DPDP] 的主張（§2 C2–C4、C7、C8，§3 Parnas 段與 ISP，§6 介面通用性列，§7 第 1、11 項）都視為未驗證。要解除：Parnas 須由使用者透過瀏覽器在 ACM DL 核對；Martin 論文需找到作者或出版社發布的版本。
 - .NET 設計指南頁面註明內容出自 2008 年第 2 版，可能過時；第 3 版未讀。
 - Effective Go 頁面自述為 2009 年撰寫、不再主動更新。
 
@@ -235,6 +238,7 @@
 - [BL-API] J. Bloch, "How to Design a Good API and Why it Matters"（Google Tech Talk 投影片，Google Research 發布）：https://static.googleusercontent.com/media/research.google.com/en//pubs/archive/32713.pdf
 - [BL-QA] J. J. Heiss, "More Effective Java With Google's Joshua Bloch," Oracle Technical Article, Oct. 2008（Bloch 的訪談；條目編號為第 2 版：Item 13 accessibility、Item 15 mutability）：https://www.oracle.com/technical-resources/articles/javase/bloch-effective-08-qa.html
 - [EJ-TOC] *Effective Java* 3rd ed. 目錄（InformIT；Item 15 p.73、Item 17 p.80、Item 18 p.87、Item 19 p.93）：https://informit.com/store/effective-java-9780134686059 ；https://www.informit.com/store/effective-java-9780134685991
+- [EJ-GH] J. Bloch, *effective-java-3e-source-code* 官方 GitHub repository（Item 18：`InstrumentedHashSet.java` p.87、`ForwardingSet.java` p.90、`InstrumentedSet.java` p.90；Item 19：`Super.java` p.95、`Sub.java` p.96）：https://github.com/jbloch/effective-java-3e-source-code
 - [PEP8] PEP 8 – Style Guide for Python Code：https://peps.python.org/pep-0008/ （Designing for Inheritance；Programming Recommendations）
 - [PEP20] PEP 20 – The Zen of Python：https://peps.python.org/pep-0020/
 - [EG] Effective Go：https://go.dev/doc/effective_go （Names；Interfaces；Generality；Embedding；Errors）

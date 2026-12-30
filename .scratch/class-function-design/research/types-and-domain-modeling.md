@@ -79,7 +79,7 @@ King 把兩者分成**內在**（intrinsic，形狀本身讓非法值不存在�
 | Rust | `enum`，各 variant 可帶不同資料；`Option<T>` 取代 null，`Option<i8>` 與 `i8` 不能直接相加 | `match` | 編譯期 | [RUST] |
 | TypeScript | 共用字面量屬性的 union（discriminated union） | `default` 分支賦值給 `never`，漏掉 case 就報錯 | 只在編譯期 | [TSN] |
 | Python | `X | Y`、`Literal[...]`、`NewType` | `match` 的 `case _:` 呼叫 `typing.assert_never(x)`（3.11 起）：型別檢查器發現這行可達就報錯；執行期被呼叫時丟出例外 | **否**：執行期不強制型別註記，`NewType` 只由靜態檢查器檢查 | [PYT] |
-| Java | `sealed` 介面 + `record` 實作；JEP 409 稱這個組合「有時被稱為」代數資料型別 | JEP 441（JDK 21）：pattern switch 必須窮舉，sealed 階層可以不寫 `default`；JEP 440（JDK 21）：record pattern 可巢狀解構，且參與窮舉判斷 | 編譯期；執行期若遇到編譯後才新增的子類別，丟出 `MatchException` | [JEP409][JEP395][JEP441][JEP440] |
+| Java | `sealed` 介面 + `record` 實作；JEP 409 稱這個組合「有時被稱為」代數資料型別 | JEP 441（JDK 21）與 JLS SE 21 §14.11.1.1／§14.11.2／§15.28.1：`switch` 表達式與 enhanced `switch` 陳述式必須窮舉，sealed 階層可以不寫 `default`；JEP 440（JDK 21）：record pattern 可巢狀解構，且參與窮舉判斷 | 編譯期；執行期若遇到編譯後才新增的子類別（且選擇器非 `null`），丟出 `MatchException`（JLS §14.11.3） | [JEP409][JEP395][JEP441][JEP440][JLS21-14][JLS21-15] |
 
 - JEP 409（JDK 17）的動機：enum 適合「固定數量的值」，sealed 適合「固定數量的**種類**」；當目的是「建模替代方案」而不是程式碼重用時，超類別應該「廣泛可存取但不廣泛可擴充」[JEP409]。這和第二文件 §1.1 的表達問題直接相關：sealed 等於宣告「種類固定」，因此選擇了「容易新增操作」的那一側。
 - JEP 395（JDK 16）：record 是不可變資料的「透明載體」，可視為具名 tuple；目標是「把資料當資料建模」，而不是減少樣板；代價是放棄「讓 API 與內部表示法脫鉤」的自由 [JEP395]。
@@ -228,6 +228,9 @@ Wlaschin 在函數式語言中的寫法（他的演講 "Domain-driven design wit
 - **Python**：`typing.assert_never`、`NewType` 的用途與執行期成本、`dataclasses` 的 `frozen=True` 與 `__post_init__`，都已用官方文件核對，寫入 §1.3、§1.4。**補充**：官方文件說 `frozen=True` 只是「模擬」不可變；`__post_init__` 官方說的用途是計算衍生欄位，沒有說用於驗證。
 - **Java 窮舉**：已讀 JEP 441（Pattern Matching for switch，JDK 21）與 JEP 440（Record Patterns，JDK 21），寫入 §1.4。
 
+已解決（2026-12-26 追蹤核對，詳見 [unverified-sources-followup.md](unverified-sources-followup.md)）：
+- **Java 語言規格（JLS SE 21）**：已直接下載核對 Oracle 官方 JLS SE 21 §14.11.1.1（Exhaustive Switch Blocks）、§14.11.2（enhanced switch statement 必窮舉）、§14.11.3（執行期未命中拋出 `MatchException`）與 §15.28.1（switch expression 必窮舉），寫入 §1.4。
+
 仍未驗證：
 - **Minsky 是否首創這句話**：只有他自己的推文能證明，而推文只見於第三方部落格轉引。X／Twitter 需要登入才能讀，本輪沒有讀到原推文。他的 ACM Queue 文章 "OCaml for the Masses"（2011）在 queue.acm.org、cacm.acm.org、dl.acm.org 都被 Cloudflare 的機器人驗證擋下；用瀏覽器開啟時停在「正在執行安全驗證」頁面，依規則沒有繞過。從 Wayback Machine 讀取存檔的動作被本工具的權限設定拒絕。需要：使用者自己用瀏覽器開啟 https://queue.acm.org/detail.cfm?id=2038036，搜尋 "illegal states"。
 - **Evans《Domain-Driven Design》（2003）原書**：InformIT 的免費試閱只有第 1 章 "Crunching Knowledge"（與索引），沒有涵蓋 Entity、Value Object、Aggregate 的第 5、6 章。所以本文件仍以作者以 CC BY 4.0 發布的 DDD Reference（2015）[DDDR] 為準；它是書中模式的摘要，不含書中的例子。以下三點只在付費的原書裡，**沒有核對原書**：
@@ -238,7 +241,6 @@ Wlaschin 在函數式語言中的寫法（他的演講 "Domain-driven design wit
   需要：使用者自己的 Evans 原書第 5 章（A Model Expressed in Software）與第 6 章（The Life Cycle of a Domain Object）。
 - **Wlaschin 怎麼用 F# 表達 Aggregate**：出版社只發布四份摘錄：序言、"Fighting the Impulse to Do Database-Driven Design"、"Modeling Complex Data"、"Functions Are Things"，最後一份沒有開啟。書中 "Domain Modeling with Types" 章的 Aggregate 一節不在摘錄裡；他的演講範例程式碼 [W-DDD] 也沒有 Aggregate 的例子。他另外發布的投影片（SlideShare／Speaker Deck）本輪沒有開啟。需要：使用者自己的《Domain Modeling Made Functional》第 5 章（Domain Modeling with Types）。
 - **《Implementing Domain-Driven Design》其餘章節**：第 5 章 Entities、第 6 章 Value Objects 沒有官方試閱；第 10 章只讀了 9 頁中的 3 頁。需要：使用者自己的書。
-- **Java**：JEP 是 OpenJDK 發布的提案文件，不是 Java 語言規格（JLS）；本文件沒有對照 JLS 的窮舉規則條文。
 - **King 的兩篇**是她的個人部落格，以 Haskell 為例；她自己說原則適用其他語言，但跨語言的可行性（如 Python 沒有執行期檢查）是本研究的推論。Python 官方文件沒有找到「用型別讓非法狀態無法表示」的設計指引。
 - §1.5、§3.3 與 §4 的「縮小距離」段是本研究的綜合，不是任何來源的原話。
 
@@ -267,6 +269,8 @@ Wlaschin 在函數式語言中的寫法（他的演講 "Domain-driven design wit
 - [JEP395] G. Bierman, "JEP 395: Records"（JDK 16）：https://openjdk.org/jeps/395
 - [JEP441] G. Bierman, "JEP 441: Pattern Matching for switch"（JDK 21）：https://openjdk.org/jeps/441 （Exhaustiveness of switch expressions and statements；Exhaustiveness in practice）
 - [JEP440] G. Bierman, "JEP 440: Record Patterns"（JDK 21）：https://openjdk.org/jeps/440 （Nested record patterns；Record patterns and exhaustive switch）
+- [JLS21-14] Oracle, *The Java Language Specification, Java SE 21 Edition*, Chapter 14（§14.11.1.1、§14.11.2、§14.11.3）：https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html
+- [JLS21-15] Oracle, *The Java Language Specification, Java SE 21 Edition*, Chapter 15（§15.28.1）：https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html
 - [DDDR] E. Evans, *Domain-Driven Design Reference: Definitions and Pattern Summaries*, 2015-03, CC BY 4.0：https://www.domainlanguage.com/wp-content/uploads/2016/05/DDD_Reference_2015-03.pdf （頁碼為文件內頁碼：Entities 11、Value Objects 12、Services 14、Aggregates 16、Side-Effect-Free Functions 21、Assertions 22、Closure of Operations 24）；發布頁：https://www.domainlanguage.com/ddd/reference/
 - [F-VO] M. Fowler, "ValueObject," 2016-11-14：https://martinfowler.com/bliki/ValueObject.html
 - [F-EC] M. Fowler, "EvansClassification," 2005-12-14：https://martinfowler.com/bliki/EvansClassification.html

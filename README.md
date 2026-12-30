@@ -7,6 +7,7 @@ Personal Agent Skills collection.
 | [`write-paper-notes`](#write-paper-notes) | Turn a PDF paper into structured study notes |
 | [`evaluate-paper`](#evaluate-paper) | Appraise a PDF paper against your research question and say how to use it |
 | [`create-ci-workflow`](#create-ci-workflow) | Create a GitHub Actions CI workflow that runs your project's own checks |
+| [`code-design`](#code-design) | Design new code structure or review and refactor existing code across any language |
 
 ## Installation
 
@@ -23,6 +24,7 @@ Each skill also needs the following on the machine where your AI runs it:
 | `write-paper-notes` | `pip install PyMuPDF` | No | Run Python scripts and read images |
 | `evaluate-paper` | None (Python 3 standard library) | Yes (OpenAlex, Crossref) | Run Python scripts and read PDFs |
 | `create-ci-workflow` | None (needs `git`; `gh`, actionlint and zizmor optional) | Yes (github.com) | Run shell commands and write files |
+| `code-design` | None | No | Read Markdown files |
 
 ## write-paper-notes
 
@@ -85,6 +87,20 @@ Set up CI for a repository: one GitHub Actions workflow that runs the tests, lin
 It never commits or pushes, and it does not set up publishing or deployment. Whether a check actually passes on GitHub is only known after the first run there.
 
 **Output:** `.github/workflows/ci.yml` and, if you agree, `.github/dependabot.yml`.
+
+## code-design
+
+Design new functions, classes, modules, interfaces, types, and domain boundaries, or review and refactor existing code structure across any programming language.
+
+**How to use:** ask your AI to design a new module or API, or pass it existing code to review or refactor. Discussion and findings follow the language you use with the AI, while code identifiers match your codebase and align with your project's `GLOSSARY.md` when one exists.
+
+**How it works:**
+
+1. **Shared vocabulary and core principles** — frames every analysis around eight fixed terms (**Module**, **Interface**, **Depth**, **Leverage**, **Locality**, **Seam**, **Adapter**, **Deletion Test**), four core principles (hide one changing decision, pass the **Deletion Test**, co-locate what changes together, require two real **Adapters** for a **Seam**), and universal rules for naming, turning naming friction into responsibility splits, contract/rationale comments, and ADRs
+2. **Two modes** — *Design New Code* identifies changing decisions and state-mutation needs, designs important interfaces at least twice under contrasting constraints (comparing **Depth**, **Locality**, and **Seam** placement), and self-checks contracts; *Review or Refactor Existing Code* prioritizes high-churn hotspots, scans for cross-module jump friction and **Deletion Test** failures, and pairs every finding with its location, trade-off reason, and concrete refactoring move
+3. **On-demand topic references** — loads only the matching reference files (`references/functions-and-errors.md`, `references/modules-and-abstraction.md`, `references/types-and-domain.md`, `references/dependencies.md`), each serving simultaneously as design guidance and a review red-flag checklist
+
+**Scope:** pure structural guidance with no scripts or external dependencies. Software testing strategies (TDD, mocks, test doubles) and language-specific syntax or formatter/linter rules are out of scope.
 
 ## Development
 
