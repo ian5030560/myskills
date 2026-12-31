@@ -41,7 +41,7 @@ Use these rules both to shape new data types and domain boundaries and as a red-
     - Reference other Aggregates strictly by typed identity values (such as `CustomerId` or `OrderId`) rather than direct object references.
 14. **Treat stubborn boundary friction as a signal of a missing domain concept:** When Aggregate boundaries, consistency splits, or ownership rules remain awkward across multiple modeling attempts, re-examine the domain rather than forcing technical workarounds—persistent friction signals an implicit domain concept, policy, or event waiting to be named explicitly.
 15. **Curate canonical domain concepts in `GLOSSARY.md` free of implementation mechanics:**
-    - Define each domain noun and verb once in a shared `GLOSSARY.md`, resolving overloaded words (such as disambiguating `account` into `Customer`, `User`, or `Subscription`) so **Module**s and **Seam**s draw from unambiguous concepts.
+    - In domains with multiple or easily confused concepts, define each domain noun and verb once in a shared `GLOSSARY.md`, resolving overloaded words so **Module**s and **Seam**s draw from unambiguous concepts.
     - Describe purely what each concept means in the domain, keeping database schemas, transport formats, and code mechanics out of `GLOSSARY.md`.
 16. **Stress-test concept boundaries against concrete scenarios and call out mismatches immediately:**
     - Walk concrete edge-case scenarios across candidate domain boundaries to verify where invariants and ownership truly lie.

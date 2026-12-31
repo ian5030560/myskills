@@ -13,14 +13,13 @@ Use these rules both to shape dependency **Seam**s and object-graph wiring in ne
 
 3. **Receive cross-boundary and volatile collaborators explicitly:**
    - Accept collaborators that cross architectural boundaries, require environment setup, or introduce nondeterminism—I/O, database handles, network transports, system clocks, random generators, and external services—via constructor or function parameters rather than instantiating them or reading globals inside business **Module**s.
-   - With a single real external implementation, accept that concrete client (or a minimal consumer-side structural protocol) directly rather than declaring a standalone port or abstract base class.
+   - With a single real external implementation, accept that concrete client (or an inline/local structural type only when needed for decoupling, without adding a separate nominal interface/ABC file).
    - Keep injection constructors limited to storing and validating collaborators without executing I/O or heavy work.
 4. **Construct value objects and fast, deterministic collaborators directly:** Instantiate domain value objects, plain data structures, and fast, deterministic internal collaborators directly where used rather than injecting stable same-boundary helpers or adding single-implementation **Seam**s.
 5. **Pass each layer only its direct collaborators:** Supply each intermediate **Module** only with the already-assembled direct collaborator it invokes; wire transitive lower-level dependencies (such as a database connection or HTTP client) at the entry point instead of threading them through intermediate layers.
 6. **Diagnose constructor over-injection as responsibility overload:**
    - Treat a constructor requiring roughly four or more collaborators as a signal of mixed responsibilities or entangled decision logic and I/O.
-   - Shrink the count by extracting pure decision logic into dependency-free functions, or grouping a cohesive collaborator cluster behind a focused Facade service representing one domain capability.
-   - Never hide the coupling behind a Service Locator or pack unrelated services into a grab-bag parameter object.
+   - Shrink the count by extracting pure decision logic into dependency-free functions, or grouping a cohesive collaborator cluster behind a focused Facade service representing one domain capability—never by packing unrelated services into a grab-bag parameter object.
 
 ## Centralized Wiring and Service Locator Boundary
 
