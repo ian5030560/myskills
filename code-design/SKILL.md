@@ -1,9 +1,9 @@
 ---
 name: code-design
-description: "Designs new functions, classes, modules, interfaces, types, and domain boundaries, and reviews or refactors existing code structure across any programming language. Use when shaping module boundaries, deciding between pure data and objects, tightening types, isolating dependencies, or diagnosing structural smells. Excludes software testing strategies and language-specific linter formatting rules."
+description: "Designs new code structure and reviews or refactors existing architecture in any language. Use when deciding class vs. pure data, splitting or merging modules, reducing parameters, replacing boolean flags or null returns, structuring error handling, parsing external inputs into types, defining Value Objects/Entities/Aggregates, wiring dependencies (DI vs. Service Locator), or naming/commenting interfaces. Do not use for software testing/TDD/mocking strategies, linter/formatter style rules, pure spec-compliance PR reviews, or trivial one-line edits."
 license: MIT
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 Design new code structures or review and refactor existing code for structural clarity, deep **Interface**s, and clean **Seam**s across any programming language.
@@ -23,7 +23,7 @@ Use these exact terms consistently when analyzing designs and reporting findings
 - **Leverage:** The caller's payoff from a deep module: one implementation behind a small interface delivers substantial behavior across call sites.
 - **Locality:** The maintainer's payoff: related changes, bugs, and domain knowledge live in one place rather than forcing jumps across many small modules.
 - **Seam:** The location defined by an **Interface** where behavior can vary without editing the code at that site.
-- **Adapter:** Concrete code implementing an interface at a seam. A seam with only one adapter is a false abstraction.
+- **Adapter:** Concrete code implementing an **Interface** at a **Seam**.
 - **Deletion Test:** A structural thought experiment (distinct from automated software tests): imagine deleting the module. If its complexity vanishes with it, the module is pass-through noise; if its complexity scatters back across callers, the module earns its existence.
 
 ## Four Core Principles
@@ -37,19 +37,21 @@ Use these exact terms consistently when analyzing designs and reporting findings
 
 Choose the workflow matching the user's request and satisfy every step's completion criterion before finishing.
 
+- **Snippet Audit (both modes):** Before presenting any code snippet you write or refactor, inspect it line by line for parameter counts, boolean flags, `null` returns, unused fields, unreachable branches, pass-through wrappers, and error-contract consistency.
+
 ### Mode 1: Design New Code
 
 1. **Identify changing decisions and state needs:** List the design decisions likely to change, the invariants to protect, and whether internal state mutates over time. *Done when:* every proposed **Module** names the specific changing decision it hides.
 2. **Load matching topic references:** Open every triggered reference listed under `## Topic References` for the constructs involved. *Done when:* all relevant topic files are loaded into context.
 3. **Design important interfaces at least twice:** For each key **Module** or public **Interface**, sketch at least two genuinely distinct designs under contrasting constraints (such as minimal entry points, broadest caller generality, simplest common-case call, or explicit ports-and-adapters **Seam**). Compare the alternatives on **Depth** (**Leverage**), **Locality**, and **Seam** placement before choosing or synthesizing the final shape. *Done when:* at least two distinct interface options and their trade-offs on depth, locality, and seams are compared explicitly.
-4. **Finalize contracts and self-check:** Specify signatures, invariants, and error handling, then audit the design—and inspect every code snippet you write line by line for parameter counts, `null` returns, unused fields, unreachable branches, and error-contract consistency—against the Four Core Principles, Universal Expression Rules, and every rule in the loaded topic references, resolving all violations before presenting. *Done when:* every applicable rule passes with zero unresolved red flags in both prose and code snippets.
+4. **Finalize contracts and self-check:** Specify signatures, invariants, and error handling, then audit the design against the Four Core Principles, Universal Expression Rules, and every rule in the loaded topic references, and run the **Snippet Audit** on every code snippet you write, resolving all violations before presenting. *Done when:* every applicable rule and the **Snippet Audit** pass with zero unresolved red flags in both prose and code snippets.
 
 ### Mode 2: Review or Refactor Existing Code
 
 1. **Prioritize high-churn hotspots:** When the review scope is broad, focus first on files and modules modified frequently or recently, where structural deepening pays off on upcoming changes; leave stable, rarely edited code alone unless explicitly asked. *Done when:* the target scope is bounded and ordered by change impact.
 2. **Scan for friction signals and run the Deletion Test:** Trace how one concept or change moves through the code. Flag fragmentation where understanding one behavior requires hopping across many tiny modules (low **Locality**), and run the **Deletion Test** on wrappers, helpers, and single-adapter interfaces. *Done when:* every pass-through module, false **Seam**, and cross-module jumping hotspot in scope is cataloged.
 3. **Load matching topic references:** Open every triggered reference under `## Topic References` matching the code constructs in scope. *Done when:* all applicable topic files are loaded into context.
-4. **Report concrete findings and refactoring moves:** Check the code against the Four Core Principles, Universal Expression Rules, and loaded topic references. Present each issue with its exact code location, the violated principle and trade-off reason, and the concrete refactoring action (merge shallow modules, split unrelated responsibilities, inline a false or caller-branching abstraction, tighten types, push I/O to the outer shell, or straighten dependencies). If you include refactored code snippets, audit them line by line against the loaded rules (parameter counts, `null` returns, pass-through wrappers, and error contracts) before presenting. If the user asked to refactor rather than only review, apply the agreed refactoring moves and re-audit the changed code. *Done when:* every finding pairs a specific location and violated principle with an actionable refactoring move (and every refactored snippet or modified file passes the loaded rules).
+4. **Report concrete findings and refactoring moves:** Check the code against the Four Core Principles, Universal Expression Rules, and loaded topic references. Present each issue with its exact code location, the violated principle and trade-off reason, and the concrete refactoring action (merge shallow modules, split unrelated responsibilities, inline a false or caller-branching abstraction, tighten types, push I/O to the outer shell, or straighten dependencies). Run the **Snippet Audit** on any refactored code snippets before presenting. If the user asked to refactor rather than only review, apply the agreed refactoring moves and re-audit the changed code. *Done when:* every finding pairs a specific location and violated principle with an actionable refactoring move (and every refactored snippet or modified file passes the loaded rules and **Snippet Audit**).
 
 ## Universal Expression Rules
 
