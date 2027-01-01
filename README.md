@@ -8,6 +8,7 @@ Personal Agent Skills collection.
 | [`evaluate-paper`](#evaluate-paper) | Appraise a PDF paper against your research question and say how to use it |
 | [`create-ci-workflow`](#create-ci-workflow) | Create a GitHub Actions CI workflow that runs your project's own checks |
 | [`code-design`](#code-design) | Design new code structure or review and refactor existing code across any language |
+| [`evaluate-skill`](#evaluate-skill) | Evaluate a skill's with-skill vs without-skill performance across one or more models |
 
 ## Installation
 
@@ -25,6 +26,7 @@ Each skill also needs the following on the machine where your AI runs it:
 | `evaluate-paper` | None (Python 3 standard library) | Yes (OpenAlex, Crossref) | Run Python scripts and read PDFs |
 | `create-ci-workflow` | None (needs `git`; `gh`, actionlint and zizmor optional) | Yes (github.com) | Run shell commands and write files |
 | `code-design` | None | No | Read Markdown files |
+| `evaluate-skill` | None (Python 3 standard library) | Optional (only when looking up unfamiliar CLI docs) | Run Python scripts and optionally invoke local CLIs or subagents |
 
 ## write-paper-notes
 
@@ -102,6 +104,22 @@ Design new functions, classes, modules, interfaces, types, and domain boundaries
 
 **Scope:** pure structural guidance with no scripts or external dependencies. Software testing strategies (TDD, mocks, test doubles) and language-specific syntax or formatter/linter rules are out of scope.
 
+## evaluate-skill
+
+Evaluate any AI agent skill's execution effectiveness by comparing **with-skill** vs **without-skill** runs across one or more models, using your current agent, local headless CLIs, or manual prompt packs.
+
+**How to use:** ask your AI to evaluate a skill (for example, "evaluate `code-design` using `claude` on `sonnet` and `haiku`"). The AI detects available local CLIs and subagents, asks at most one short round only for missing details, drafts 3–5 cases if `benchmarks/<skill-name>/evals.json` does not exist yet, and waits for your approval on an **Execution Plan** (defaulting to a Case 1 **Smoke Run** option) before invoking any model.
+
+**How it works:**
+
+1. **Three-tier isolation** — prefers `strict-cli` (fresh temp workspace per run; discovers flags via local `<cli> --help`, then built-in references for `claude`/`codex`/`gemini`, then official docs, plus a `custom` template), falls back to `subagent` (with a project-context caveat), or exports a clean `manual` prompt pack (`scripts/run_eval.py`)
+2. **Mechanical pre-checks** — `scripts/precheck.py` checks `expected_references`, `must_contain`, `must_not_contain`, `expected_files`, and an optional `check_script` hook, passing objective facts as hard constraints into grading prompts
+3. **Score-free report & blind comparison** — `scripts/report.py` marks each expectation only `✔`, `✘`, or `部分` (no numeric total scores), runs 2× position-swap **Blind Comparison** when enabled or tied, warns at the top on **Same-Family Judge** runs, displays missing metrics as `未回傳／不支援`, and separates shared failures (likely unclear skill rules) from single-model gaps
+
+**Scope:** execution effectiveness only. Trigger-rate optimization and security scanning are out of scope.
+
+**Output:** `benchmarks/<skill-name>/runs/<YYYYMMDD-HHMM>/report.md` (with `response.md`, `meta.json`, and `precheck.json` per run). Never commits automatically.
+
 ## Development
 
 ```bash
@@ -119,7 +137,7 @@ pytest tests/
 Lint (each folder separately):
 
 ```bash
-for d in write-paper-notes/scripts evaluate-paper/scripts benchmarks/olmocr benchmarks/compare-models; do pylint $d/*.py --rcfile=.pylintrc; done
+for d in write-paper-notes/scripts evaluate-paper/scripts evaluate-skill/scripts benchmarks/olmocr benchmarks/compare-models; do pylint $d/*.py --rcfile=.pylintrc; done
 ```
 
 Manual development tools (not skills, not run by pytest):
