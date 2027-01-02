@@ -4,11 +4,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository overview
 
-"myskills" is a personal collection of Agent Skills, distributed via `npx skills add ian5030560/myskills --skill <name>`. Four independent skills live here:
+"myskills" is a personal collection of Agent Skills, distributed via `npx skills add ian5030560/myskills --skill <name>`. Five independent skills live here:
 - `write-paper-notes/` — PDF → structured Markdown paper-notes pipeline
 - `evaluate-paper/` — PDF paper appraisal: identity card, external assessment, content judgement, usage label
 - `create-ci-workflow/` — a GitHub Actions CI workflow that runs a project's own checks
 - `code-design/` — language-agnostic code structure design and review/refactoring guidance
+- `evaluate-skill/` — cross-agent, multi-model skill execution-effectiveness evaluation (`with_skill` vs `without_skill`)
 
 The repo root also contains an activated Python venv (`Include/`, `Lib/`, `Scripts/`, `pyvenv.cfg`) a vendored `.agents/skills/skill-creator/`, and `skills-lock.json` (the skills CLI's record of locally installed development skills) — all gitignored, not part of the project source.
 
@@ -24,6 +25,7 @@ Run tests:
 ```
 pytest tests/write_paper_notes/
 pytest tests/evaluate_paper/
+pytest tests/evaluate_skill/
 pytest tests/compare_models/
 pytest tests/test_skill_files.py
 ```
@@ -38,10 +40,13 @@ Lint:
 ```
 pylint write-paper-notes/scripts/*.py --rcfile=.pylintrc
 pylint evaluate-paper/scripts/*.py --rcfile=.pylintrc
+pylint evaluate-skill/scripts/*.py --rcfile=.pylintrc
 pylint benchmarks/olmocr/*.py --rcfile=.pylintrc
 pylint benchmarks/compare-models/*.py --rcfile=.pylintrc
 ```
 Run lint from the repo root: `.pylintrc` resolves each skill's `scripts/` against the working directory.
+
+On Windows when the venv is not activated, invoke the venv executables directly (e.g. `Scripts/pytest.exe tests/evaluate_skill/` and `Scripts/pylint.exe evaluate-skill/scripts/*.py --rcfile=.pylintrc`).
 
 Install/uninstall a skill via the skills CLI:
 ```
@@ -93,6 +98,14 @@ Language-agnostic guidance for designing new code structure and reviewing or ref
 
 `tests/test_skill_files.py` checks every skill folder (a top-level, non-hidden directory with a `SKILL.md`) against the Agent Skills spec: frontmatter limited to `name`/`description`/`license`/`compatibility`/`metadata`/`allowed-tools` (`metadata` values must be strings, so `version` lives at `metadata.version`), `name` rules and folder match, description limits, `SKILL.md` under 500 lines, references one level deep, referenced paths exist, and no file under `references/`, `scripts/` or `assets/` that `SKILL.md` doesn't mention. Writing quality is not tested. Rule sources are in `.scratch/evaluate-paper/research/agent-skills-spec.md`.
 
+### `evaluate-skill/` skill
+Evaluates any AI agent skill's execution effectiveness (`with_skill` vs `without_skill`, optionally across multiple models); trigger-rate testing and security scanning are out of scope. Pure Python stdlib scripts plus three one-level-deep reference files (`references/evals-schema.md`, `references/cli-adapters.md`, `references/grading-and-report.md`). Domain terms (測項, 準則, 實驗組, 對照組, 隔離等級, 機械預檢, 盲測比較, 執行計畫表, 單題試跑, 同源評審) live in `docs/skill-eval/GLOSSARY.md`; decisions are in `docs/adr/0007-evaluate-skill-scope-and-stances.md`; the spec is `.scratch/evaluate-skill/spec.md`.
+
+1. **Schema (`scripts/eval_schema.py`)** — validates `evals.json` (compatible with `benchmarks/code-design/evals.json`, plus optional `expected_references`, `must_contain`, `must_not_contain`, `expected_files`, `files`, `check_script`).
+2. **Runner (`scripts/run_eval.py`)** — three-tier isolation: `strict-cli` (`run` in fresh temp workspace with `claude`/`codex`/`gemini` references or `custom` template, `--smoke`, `--resume`, internal `--dry-run`), plus `export-manual` and `import-manual` for `subagent` / `manual` fallbacks. Every unit writes `response.md` and uniform `meta.json` (missing metrics stay `null`).
+3. **Mechanical pre-check (`scripts/precheck.py`)** — deterministic checks plus optional `check_script` hook, writing `precheck.json` with `hard_constraints` for judge prompts.
+4. **Report (`scripts/report.py`)** — 2× position-swap blind comparison aggregation (both passes must agree for a win, else tie), same-family judge top warning banner, score-free Markdown report (`✔` / `✘` / `部分`, `未回傳／不支援` for `null` metrics, attribution of shared vs model-specific failures).
+
 ### `create-ci-workflow/` skill
 Writes one CI workflow (normally `.github/workflows/ci.yml`) that runs the checks a project already has, and, when the user agrees, `.github/dependabot.yml`. Guidance only, no scripts; steps are in `create-ci-workflow/SKILL.md`, rules and their reasons in `references/design-rules.md`, and the two files it copies are `assets/ci-skeleton.yml` (adapted from scientific-python/cookie, BSD-3-Clause, notice kept in the header) and `assets/dependabot.yml`. Terms are in `docs/ci/GLOSSARY.md`; the spec and tickets are in `.scratch/github-workflow/`. It never commits or pushes, and publishing and deployment are out of scope.
 
@@ -116,6 +129,7 @@ A manual record, not pytest: `rubric.md` is the rubric each trial of the skill i
 ### Tests
 - `tests/write_paper_notes/` drives its three scripts via `subprocess.run([sys.executable, script, ...])` only — CLI behavior, no direct imports. Crop trimming is asserted through the final box `crop_figure.py` prints, compared with the known layout of a generated PDF (`CROP_LAYOUT` in `conftest.py`) — no image analysis.
 - `tests/evaluate_paper/` runs `fetch_metrics.py` as a subprocess against a fake local HTTP server that plays OpenAlex (`/openalex`) and Crossref (`/crossref`) via `--api-base`; tests never touch the real network. Only the script is tested; the checklists, content rules and report format are written guidance and are checked by `tests/test_skill_files.py` for structure only.
+- `tests/evaluate_skill/` runs `eval_schema.py`, `run_eval.py`, `precheck.py`, and `report.py` offline against `tmp_path` fixtures and a Python stub CLI (`--agent custom`), never calling real LLM CLIs or the network.
 - `tests/compare_models/` runs `benchmarks/compare-models/check.py` as a subprocess on generated report folders; `run.sh` is not under pytest (it needs the real `claude` CLI and is verified by a manual run).
 - Each suite's `conftest.py` prepends its own skill's `scripts/` dir to `sys.path`; `.pylintrc` adds every `*/scripts` dir (relative to the working directory) via `init-hook`.
 - `tests/test_skill_files.py` is repo-wide rather than per-skill; its negative cases build throwaway skill folders in `tmp_path` to prove each check fails on a violation.

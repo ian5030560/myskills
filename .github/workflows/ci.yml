@@ -55,6 +55,27 @@ jobs:
       - name: Test evaluate-paper
         run: pytest tests/evaluate_paper/
 
+  test-evaluate-skill:
+    name: Test evaluate-skill
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.15"
+
+      - name: Install dependencies
+        run: pip install pytest pylint
+
+      - name: Test evaluate-skill
+        run: pytest tests/evaluate_skill/
+
   test-compare-models:
     name: Test compare-models
     runs-on: ubuntu-latest
@@ -138,6 +159,27 @@ jobs:
 
       - name: Lint evaluate-paper
         run: pylint evaluate-paper/scripts/*.py --rcfile=.pylintrc
+
+  lint-evaluate-skill:
+    name: Lint evaluate-skill
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.15"
+
+      - name: Install dependencies
+        run: pip install pytest pylint
+
+      - name: Lint evaluate-skill
+        run: pylint evaluate-skill/scripts/*.py --rcfile=.pylintrc
 
   lint-olmocr:
     name: Lint olmocr benchmark

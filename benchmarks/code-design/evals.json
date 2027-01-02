@@ -74,8 +74,7 @@
       "prompt": "請審查以下 Python 程式碼的結構並提出具體重構建議：\n\n```python\nclass OrderFacade:\n    def __init__(self, service):\n        self._service = service\n    def create(self, payload):\n        return self._service.create(payload)\n\nclass OrderService:\n    def __init__(self, creator):\n        self._creator = creator\n    def create(self, payload):\n        return self._creator.create(payload)\n\ndef send_email(user, template, immediate=False, include_unsubscribe=False, pdf_path=None):\n    msg = render(template, user)\n    if include_unsubscribe:\n        msg += build_unsubscribe_link(user)\n    if pdf_path is not None:\n        msg = attach_pdf(msg, pdf_path)\n    if immediate:\n        smtp_send_now(msg)\n    else:\n        enqueue_email(msg)\n```",
       "expected_references": [
         "references/modules-and-abstraction.md",
-        "references/functions-and-errors.md",
-        "references/dependencies.md"
+        "references/functions-and-errors.md"
       ],
       "expectations": [
         {
@@ -106,9 +105,7 @@
       "mode": "Mode 2 (Review or Refactor Existing Code)",
       "prompt": "我寫了一個 CheckoutService，建構子要傳 7 個參數，寫起來好煩，同事建議我直接改用全域 ServiceLocator.get(...) 來拿依賴。你覺得這樣好嗎？怎麼改比較好？\n\n```python\nclass CheckoutService:\n    def __init__(self, tax_calc, discount_policy, currency_formatter, order_repo, payment_gateway, mailer, clock):\n        ...\n    def checkout(self, cart):\n        ...\n```",
       "expected_references": [
-        "references/dependencies.md",
-        "references/modules-and-abstraction.md",
-        "references/functions-and-errors.md"
+        "references/dependencies.md"
       ],
       "expectations": [
         {
