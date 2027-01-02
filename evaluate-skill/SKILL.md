@@ -42,7 +42,7 @@ Scope exclusions: trigger-rate optimization and security/supply-chain scanning a
 ### 2. Discover CLI flags and present the Execution Plan
 
 1. For `strict-cli`, read `references/cli-adapters.md` and follow its flag discovery order: local `<cli> --help` → built-in reference template → official docs via web search (only if needed) → `custom` template.
-2. For `subagent`, explicitly warn the user that subagents may still inherit project-level instructions or installed skill lists.
+2. For `subagent`, explicitly warn the user that subagents may still inherit project-level instructions or installed skill lists. When the current repository contains sibling or overlapping skills covering the same domain, proactively recommend `strict-cli` or `manual` to obtain a clean `without_skill` baseline.
 3. Internally run the runner with `--dry-run` (zero model calls) to verify schema, paths, and exact call count. Do **not** dump raw temp paths or command lists into chat unless the user asks to debug.
 4. Present the **Execution Plan** (including case count, tested agents/models, `isolation_level`, estimated total calls, judge model recommendation / same-family notice, and whether blind comparison is enabled) with three choices:
    1. **Run Case 1 as a Smoke Run (recommended)**
@@ -54,7 +54,7 @@ Never invoke any model before the user approves the Execution Plan.
 ### 3. Execute (`strict-cli`, `subagent`, or `manual`)
 
 - **`strict-cli`** (preferred): run `scripts/run_eval.py run --evals <path> --skill-dir <dir> --agent <name> --models <list> [--smoke] [--resume]`. After a successful `--smoke` run, ask whether to continue with `--resume` so Case 1 is not re-run.
-- **`subagent`**: spawn fresh-context subagents for each `(case, model, condition)` unit, asking `with_skill` subagents to report exact reference files read. Save raw outputs and import them via `scripts/run_eval.py import-manual --isolation-level subagent ...`.
+- **`subagent`**: spawn fresh-context subagents for each `(case, model, condition)` unit, asking `with_skill` subagents to report exact reference files read. Give `without_skill` subagents an explicit positive boundary: answer using only general knowledge and the task prompt itself, reading only fixture files explicitly named in the case prompt. Save raw outputs and import them via `scripts/run_eval.py import-manual --isolation-level subagent ...`.
 - **`manual`**: export clean prompts via `scripts/run_eval.py export-manual ...`, wait for the user to run them in fresh chats, and import each response via `scripts/run_eval.py import-manual --isolation-level manual ...`.
 
 Missing `tokens`, `duration_ms`, or `references_read` stay `null` — never invent estimates.

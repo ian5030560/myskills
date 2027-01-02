@@ -37,6 +37,8 @@ When no suitable headless CLI is installed (or the user asks to use the current 
 
 - Launch a fresh-context subagent per `(case, model, condition)` unit.
 - Before starting, warn the user that subagents may still inherit project-level instructions (e.g. repository guide files or auto-discovered skill lists), so `without_skill` is not strictly isolated.
+- When the workspace repository already contains sibling or overlapping skills (for example, another skill in `.agents/skills/` covering the same domain as the target skill), proactively recommend `strict-cli` or `manual` so the `without_skill` control arm stays uncontaminated.
+- Give `without_skill` subagents a positive boundary instruction: answer solely from general knowledge and the task prompt itself, reading only fixture files explicitly referenced by the case prompt.
 - Require `with_skill` subagents to list the exact skill reference files they read so `references_read` can be recorded honestly.
 - Record `isolation_level: "subagent"` in `meta.json` and save outputs using the standard import command.
 

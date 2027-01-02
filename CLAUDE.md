@@ -46,6 +46,8 @@ pylint benchmarks/compare-models/*.py --rcfile=.pylintrc
 ```
 Run lint from the repo root: `.pylintrc` resolves each skill's `scripts/` against the working directory.
 
+On Windows when the venv is not activated, invoke the venv executables directly (e.g. `Scripts/pytest.exe tests/evaluate_skill/` and `Scripts/pylint.exe evaluate-skill/scripts/*.py --rcfile=.pylintrc`).
+
 Install/uninstall a skill via the skills CLI:
 ```
 make install skill=<name>
