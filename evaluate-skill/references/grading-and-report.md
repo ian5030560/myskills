@@ -49,7 +49,7 @@ To eliminate first-position bias:
 
 ### Same-family judge disclosure
 
-Detect model families heuristically (for example `anthropic` for Claude/Sonnet/Opus/Haiku, `openai` for GPT/Codex/o-series, `google` for Gemini).
+Resolve model families online-first via the public keyless OpenRouter models registry (`urllib.request`, short timeout), falling back to local heuristic rules (`anthropic` for Claude/Sonnet/Opus/Haiku, `openai` for GPT/Codex/`o\d+`, `google` for Gemini/PaLM/Bard, `meta` for Llama, `alibaba` for Qwen, `deepseek` for DeepSeek; `"unknown"` otherwise) when offline, timed out, or missing.
 
 - If the judge model shares a family with **any** tested model, **do not block the run**.
 - Emit a prominent warning banner at the **top of `report.md`** naming the judge and shared family, noting self-preference bias risk, and recommending a cross-family judge or human spot-check.
@@ -57,10 +57,11 @@ Detect model families heuristically (for example `anthropic` for Claude/Sonnet/O
 ## Report sections (`report.md`)
 
 1. **Same-family warning banner** (only when applicable).
-2. **Run overview**: target skill, cases, tested agent/model pairs, `isolation_level` per arm, judge model, and cost/latency table (`未回傳／不支援` whenever a metric is `null`).
-3. **Expectation comparison matrix**: per-case table comparing `with_skill` vs `without_skill` per model using only `✔`, `✘`, `部分` (plus mechanical pre-check highlights).
-4. **Blind comparison results** (only when triggered): canonical outcome (`勝` / `平` / `負`), pass 1 and pass 2 decisions, and concise rationale.
+2. **Run overview**: target skill, cases (by default omitting unexecuted cases into a single-line summary unless `--all-cases` is passed), tested `agent/model` pairs, `isolation_level` per arm (`未回傳／不支援` when missing or `null`), judge model, `tokens / 耗時 (ms)` table (`未回傳／不支援` whenever a metric is `null`), `未回傳` when `references_read` is `null`, conditional `### 機械預檢明細` for failed/`not_reported` units, and conditional `### 執行異常與備註` for non-zero `exit_code` or non-empty `notes`.
+3. **Expectation comparison matrix**: per-case table comparing `agent/model (with)` vs `agent/model (without)` using only `✔`, `✘`, `部分` (or `未評`), preceded by mechanical pre-check highlights when present and followed by non-empty `evidence` excerpts from `grades.json`.
+4. **Blind comparison results** (only when triggered): canonical outcome (`勝` / `平`), pass 1 and pass 2 decisions, and concise rationale.
 5. **Failure attribution summary**:
-   - Shared failures across **all** tested models → likely unclear skill instruction (`偏向規則寫得不夠清楚`).
-   - Failures limited to a **subset** of models → likely model capability gap (`偏向模型能力上限`).
-6. **Evidence paths**: links to raw `response.md`, `meta.json`, and `precheck.json`. Never commit automatically.
+   - Shared failures across **all evaluated** models (when ≥ 2 models evaluated) → likely unclear skill instruction (`偏向規則寫得不夠清楚`).
+   - Failures limited to a **subset** of evaluated models → likely model capability gap (`偏向模型能力上限`).
+   - Single evaluated model → explicitly separated (`單一受測模型（無法區分規則或模型上限）`).
+6. **Evidence paths**: relative links to `precheck.json`, optional `grades.json`/`blind.json`, and each unit's `response.md` and `meta.json`. Never commit automatically.
