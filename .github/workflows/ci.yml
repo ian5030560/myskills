@@ -71,7 +71,7 @@ jobs:
           python-version: "3.15"
 
       - name: Install dependencies
-        run: pip install PyMuPDF Pillow PyYAML pytest pylint
+        run: pip install pytest pylint
 
       - name: Test evaluate-skill
         run: pytest tests/evaluate_skill/
@@ -176,7 +176,7 @@ jobs:
           python-version: "3.15"
 
       - name: Install dependencies
-        run: pip install PyMuPDF Pillow PyYAML pytest pylint
+        run: pip install pytest pylint
 
       - name: Lint evaluate-skill
         run: pylint evaluate-skill/scripts/*.py --rcfile=.pylintrc
