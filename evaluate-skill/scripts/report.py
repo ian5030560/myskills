@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import os
 import re
@@ -10,7 +11,7 @@ import sys
 import urllib.error
 import urllib.request
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 from eval_schema import (
     load_and_validate_evals,
@@ -22,7 +23,19 @@ from eval_schema import (
 NOT_REPORTED = "未回傳／不支援"
 VALID_MARKS = ("✔", "✘", "部分")
 OPENROUTER_MODELS_URL = "https://openrouter.ai/api/v1/models"
-_ONLINE_FAMILY_CACHE: dict[str, str] | None = None
+
+
+class UnitKey(NamedTuple):
+    case_slug: str
+    agent: str
+    model: str
+    condition: str
+
+
+class AgentModel(NamedTuple):
+    agent: str
+    model: str
+
 
 _FAMILY_RULES = (
     ("anthropic", ("claude", "sonnet", "opus", "haiku")),
@@ -34,11 +47,9 @@ _FAMILY_RULES = (
 )
 
 
+@functools.lru_cache(maxsize=1)
 def _fetch_online_model_families(timeout: float = 3.0) -> dict[str, str]:
     """Fetch public keyless model-id -> provider-family mapping, or {} on error."""
-    global _ONLINE_FAMILY_CACHE  # pylint: disable=global-statement
-    if _ONLINE_FAMILY_CACHE is not None:
-        return _ONLINE_FAMILY_CACHE
     mapping: dict[str, str] = {}
     try:
         req = urllib.request.Request(
@@ -59,8 +70,7 @@ def _fetch_online_model_families(timeout: float = 3.0) -> dict[str, str]:
                 mapping[model_id] = provider
                 mapping.setdefault(short_name, provider)
     except (OSError, TimeoutError, ValueError, TypeError, AttributeError, urllib.error.URLError):
-        mapping = {}
-    _ONLINE_FAMILY_CACHE = mapping
+        return {}
     return mapping
 
 
@@ -137,21 +147,41 @@ def _read_json_optional(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
 
 
+def _unit_key(unit: dict[str, Any]) -> UnitKey:
+    meta = unit["meta"]
+    return UnitKey(
+        case_slug=unit["case_slug"],
+        agent=str(meta.get("agent", "")),
+        model=str(meta.get("model") or "default"),
+        condition=str(meta.get("condition", "")),
+    )
+
+
+def _precheck_issues(pre: dict[str, Any] | None) -> list[str]:
+    if not pre:
+        return []
+    issues = list(pre.get("hard_constraints") or [])
+    exp_refs = (pre.get("checks") or {}).get("expected_references") or {}
+    if exp_refs.get("status") == "not_reported":
+        issues.append("`references_read` 未回傳")
+    return issues
+
+
 def _index_precheck(
     precheck_data: dict[str, Any] | None,
     alias_map: dict[str, str] | None = None,
-) -> dict[tuple[str, str, str, str], dict[str, Any]]:
-    indexed: dict[tuple[str, str, str, str], dict[str, Any]] = {}
+) -> dict[UnitKey, dict[str, Any]]:
+    indexed: dict[UnitKey, dict[str, Any]] = {}
     if not precheck_data:
         return indexed
     aliases = alias_map or {}
     for unit in precheck_data.get("units") or []:
         raw_slug = str(unit.get("case_slug", ""))
-        key = (
-            aliases.get(raw_slug, raw_slug),
-            str(unit.get("agent", "")),
-            str(unit.get("model") or "default"),
-            str(unit.get("condition", "")),
+        key = UnitKey(
+            case_slug=aliases.get(raw_slug, raw_slug),
+            agent=str(unit.get("agent", "")),
+            model=str(unit.get("model") or "default"),
+            condition=str(unit.get("condition", "")),
         )
         indexed[key] = unit
     return indexed
@@ -160,18 +190,18 @@ def _index_precheck(
 def _index_grades(
     grades_data: dict[str, Any] | None,
     alias_map: dict[str, str] | None = None,
-) -> dict[tuple[str, str, str, str], list[dict[str, Any]]]:
-    indexed: dict[tuple[str, str, str, str], list[dict[str, Any]]] = {}
+) -> dict[UnitKey, list[dict[str, Any]]]:
+    indexed: dict[UnitKey, list[dict[str, Any]]] = {}
     if not grades_data:
         return indexed
     aliases = alias_map or {}
     for entry in grades_data.get("entries") or []:
         raw_slug = str(entry.get("case_slug", ""))
-        key = (
-            aliases.get(raw_slug, raw_slug),
-            str(entry.get("agent", "")),
-            str(entry.get("model") or "default"),
-            str(entry.get("condition", "")),
+        key = UnitKey(
+            case_slug=aliases.get(raw_slug, raw_slug),
+            agent=str(entry.get("agent", "")),
+            model=str(entry.get("model") or "default"),
+            condition=str(entry.get("condition", "")),
         )
         indexed[key] = list(entry.get("results") or [])
     return indexed
@@ -223,9 +253,9 @@ def _precheck_label(pre: dict[str, Any] | None) -> str:
 
 def _compute_attribution(
     cases: list[dict[str, Any]],
-    agent_models: list[tuple[str, str]],
-    grades_idx: dict[tuple[str, str, str, str], list[dict[str, Any]]],
-    precheck_idx: dict[tuple[str, str, str, str], dict[str, Any]],
+    agent_models: list[AgentModel],
+    grades_idx: dict[UnitKey, list[dict[str, Any]]],
+    precheck_idx: dict[UnitKey, dict[str, Any]],
 ) -> dict[str, list[str]]:
     buckets: dict[str, list[str]] = {"shared": [], "gaps": [], "single": []}
     if not agent_models:
@@ -236,31 +266,33 @@ def _compute_attribution(
         slug = make_case_slug(case["id"], case.get("name"))
         for exp_idx, exp in enumerate(case["expectations"]):
             evaluated = [
-                (agent, model)
-                for agent, model in agent_models
-                if exp_idx < len(grades_idx.get((slug, agent, model, "with_skill")) or [])
-                and grades_idx[(slug, agent, model, "with_skill")][exp_idx].get("mark")
+                am
+                for am in agent_models
+                if exp_idx
+                < len(grades_idx.get(UnitKey(slug, am.agent, am.model, "with_skill"), ()))
+                and grades_idx[UnitKey(slug, am.agent, am.model, "with_skill")][exp_idx].get("mark")
                 in VALID_MARKS
             ]
             failing = [
-                f"{agent}/{model}"
-                for agent, model in evaluated
-                if grades_idx[(slug, agent, model, "with_skill")][exp_idx].get("mark")
+                f"{am.agent}/{am.model}"
+                for am in evaluated
+                if grades_idx[UnitKey(slug, am.agent, am.model, "with_skill")][exp_idx].get("mark")
                 in ("✘", "部分")
             ]
             label = f"`{slug}` — {normalize_expectation_text(exp)}"
             _record_issue(label, failing, len(evaluated), buckets, total)
 
         pre_evaluated = [
-            (agent, model)
-            for agent, model in agent_models
-            if (slug, agent, model, "with_skill") in precheck_idx
-            and _precheck_label(precheck_idx[(slug, agent, model, "with_skill")]) != "未回傳"
+            am
+            for am in agent_models
+            if UnitKey(slug, am.agent, am.model, "with_skill") in precheck_idx
+            and _precheck_label(precheck_idx[UnitKey(slug, am.agent, am.model, "with_skill")])
+            != "未回傳"
         ]
         pre_failing = [
-            f"{agent}/{model}"
-            for agent, model in pre_evaluated
-            if not precheck_idx[(slug, agent, model, "with_skill")].get("passed", True)
+            f"{am.agent}/{am.model}"
+            for am in pre_evaluated
+            if not precheck_idx[UnitKey(slug, am.agent, am.model, "with_skill")].get("passed", True)
         ]
         _record_issue(
             f"`{slug}` — 機械預檢未通過", pre_failing, len(pre_evaluated), buckets, total
@@ -270,29 +302,16 @@ def _compute_attribution(
 
 def _collect_overview_notes(
     units: list[dict[str, Any]],
-    precheck_idx: dict[tuple[str, str, str, str], dict[str, Any]],
+    precheck_idx: dict[UnitKey, dict[str, Any]],
 ) -> tuple[list[str], list[str]]:
     detail_lines: list[str] = []
     note_lines: list[str] = []
     for unit in units:
         meta = unit["meta"]
-        prefix = (
-            f"- `{unit['case_slug']}`（`{meta.get('agent', '')}/{meta.get('model', 'default')}` "
-            f"/ `{meta.get('condition', '')}`）："
-        )
-        key = (
-            unit["case_slug"],
-            str(meta.get("agent", "")),
-            str(meta.get("model", "default")),
-            str(meta.get("condition", "")),
-        )
-        pre = precheck_idx.get(key)
-        if pre is not None:
-            for constraint in pre.get("hard_constraints") or []:
-                detail_lines.append(f"{prefix}{constraint}")
-            exp_refs = (pre.get("checks") or {}).get("expected_references") or {}
-            if exp_refs.get("status") == "not_reported":
-                detail_lines.append(f"{prefix}`references_read` 未回傳")
+        key = _unit_key(unit)
+        prefix = f"- `{key.case_slug}`（`{key.agent}/{key.model}` / `{key.condition}`）："
+        for issue in _precheck_issues(precheck_idx.get(key)):
+            detail_lines.append(f"{prefix}{issue}")
         extras: list[str] = []
         if meta.get("exit_code") not in (None, 0):
             extras.append(f"exit_code={meta.get('exit_code')}")
@@ -307,9 +326,9 @@ def _collect_overview_notes(
 def _render_overview(
     meta_summary: dict[str, Any],
     units: list[dict[str, Any]],
-    precheck_idx: dict[tuple[str, str, str, str], dict[str, Any]],
+    precheck_idx: dict[UnitKey, dict[str, Any]],
 ) -> list[str]:
-    pair_labels: list[str] = [f"{a}/{m}" for a, m in meta_summary["agent_models"]]
+    pair_labels: list[str] = [f"{am.agent}/{am.model}" for am in meta_summary["agent_models"]]
     judge_model: str | None = meta_summary["judge_model"]
     iso_levels = sorted({_format_metric(u["meta"].get("isolation_level")) for u in units})
     skipped_slugs: list[str] = meta_summary.get("skipped_slugs") or []
@@ -339,14 +358,9 @@ def _render_overview(
     )
     for unit in units:
         meta = unit["meta"]
-        key = (
-            unit["case_slug"],
-            str(meta.get("agent", "")),
-            str(meta.get("model", "default")),
-            str(meta.get("condition", "")),
-        )
+        key = _unit_key(unit)
         lines.append(
-            f"| {key[0]} | {key[1]} | {key[2]} | {key[3]} | "
+            f"| {key.case_slug} | {key.agent} | {key.model} | {key.condition} | "
             f"{_format_metric(meta.get('isolation_level'))} | "
             f"{_format_metric(meta.get('tokens'))} | "
             f"{_format_metric(meta.get('duration_ms'))} | "
@@ -371,20 +385,15 @@ def _render_overview(
 
 def _collect_case_highlights(
     slug: str,
-    agent_models: list[tuple[str, str]],
-    precheck_idx: dict[tuple[str, str, str, str], dict[str, Any]],
+    agent_models: list[AgentModel],
+    precheck_idx: dict[UnitKey, dict[str, Any]],
 ) -> list[str]:
     highlights: list[str] = []
-    for agent, model in agent_models:
+    for am in agent_models:
         for cond in ("with_skill", "without_skill"):
-            pre = precheck_idx.get((slug, agent, model, cond))
-            if not pre:
-                continue
-            for constraint in pre.get("hard_constraints") or []:
-                highlights.append(f"`{agent}/{model}` `{cond}`：{constraint}")
-            exp_refs = (pre.get("checks") or {}).get("expected_references") or {}
-            if exp_refs.get("status") == "not_reported":
-                highlights.append(f"`{agent}/{model}` `{cond}`：`references_read` 未回傳")
+            key = UnitKey(slug, am.agent, am.model, cond)
+            for issue in _precheck_issues(precheck_idx.get(key)):
+                highlights.append(f"`{am.agent}/{am.model}` `{cond}`：{issue}")
     return highlights
 
 
@@ -392,33 +401,33 @@ def _build_expectation_row(
     slug: str,
     exp_idx: int,
     exp_text: str,
-    agent_models: list[tuple[str, str]],
-    grades_idx: dict[tuple[str, str, str, str], list[dict[str, Any]]],
+    agent_models: list[AgentModel],
+    grades_idx: dict[UnitKey, list[dict[str, Any]]],
 ) -> tuple[list[str], list[str]]:
     row = [exp_text]
     evidence_lines: list[str] = []
-    for agent, model in agent_models:
+    for am in agent_models:
         for cond in ("with_skill", "without_skill"):
-            rows = grades_idx.get((slug, agent, model, cond)) or []
+            rows = grades_idx.get(UnitKey(slug, am.agent, am.model, cond)) or []
             entry = rows[exp_idx] if exp_idx < len(rows) else {}
             raw = entry.get("mark", "未評")
             row.append(raw if raw in VALID_MARKS else "未評")
             ev = str(entry.get("evidence") or "").strip()
             if ev:
-                evidence_lines.append(f"- `{agent}/{model}` / `{cond}` — {exp_text}：{ev}")
+                evidence_lines.append(f"- `{am.agent}/{am.model}` / `{cond}` — {exp_text}：{ev}")
     return row, evidence_lines
 
 
 def _render_single_case_table(
     case: dict[str, Any],
-    agent_models: list[tuple[str, str]],
-    grades_idx: dict[tuple[str, str, str, str], list[dict[str, Any]]],
-    precheck_idx: dict[tuple[str, str, str, str], dict[str, Any]],
+    agent_models: list[AgentModel],
+    grades_idx: dict[UnitKey, list[dict[str, Any]]],
+    precheck_idx: dict[UnitKey, dict[str, Any]],
 ) -> list[str]:
     slug = make_case_slug(case["id"], case.get("name"))
     headers = ["準則"]
-    for agent, model in agent_models:
-        headers.extend([f"{agent}/{model} (with)", f"{agent}/{model} (without)"])
+    for am in agent_models:
+        headers.extend([f"{am.agent}/{am.model} (with)", f"{am.agent}/{am.model} (without)"])
     lines = [f"### {slug}", ""]
     highlights = _collect_case_highlights(slug, agent_models, precheck_idx)
     if highlights:
@@ -444,9 +453,9 @@ def _render_single_case_table(
 
 def _render_expectation_tables(
     cases: list[dict[str, Any]],
-    agent_models: list[tuple[str, str]],
-    grades_idx: dict[tuple[str, str, str, str], list[dict[str, Any]]],
-    precheck_idx: dict[tuple[str, str, str, str], dict[str, Any]],
+    agent_models: list[AgentModel],
+    grades_idx: dict[UnitKey, list[dict[str, Any]]],
+    precheck_idx: dict[UnitKey, dict[str, Any]],
 ) -> list[str]:
     lines = ["## 逐條準則比較", ""]
     for case in cases:
@@ -562,14 +571,30 @@ def _load_run_state(
     run_dir: Path, cases: list[dict[str, Any]]
 ) -> tuple[
     list[dict[str, Any]],
-    dict[tuple[str, str, str, str], dict[str, Any]],
-    dict[tuple[str, str, str, str], list[dict[str, Any]]],
+    dict[UnitKey, dict[str, Any]],
+    dict[UnitKey, list[dict[str, Any]]],
 ]:
     units = _collect_units(run_dir)
     aliases = _build_slug_aliases(cases, units)
     precheck_idx = _index_precheck(_read_json_optional(run_dir / "precheck.json"), aliases)
     grades_idx = _index_grades(_read_json_optional(run_dir / "grades.json"), aliases)
     return units, precheck_idx, grades_idx
+
+
+def _same_family_banner(judge_model: str | None, agent_models: list[AgentModel]) -> list[str]:
+    if not judge_model:
+        return []
+    judge_family = detect_model_family(judge_model)
+    if judge_family == "unknown":
+        return []
+    if not any(detect_model_family(am.model) == judge_family for am in agent_models):
+        return []
+    return [
+        f"> **⚠ 同源評審風險提醒**：評審模型 `{judge_model}` 與受測模型同屬 "
+        f"`{judge_family}` 家族。"
+        "結果可能存在自我偏好偏誤，建議改用異源評審或進行人工覆核。",
+        "",
+    ]
 
 
 def generate_report(
@@ -583,21 +608,19 @@ def generate_report(
     data = load_and_validate_evals(evals_path)
     units, precheck_idx, grades_idx = _load_run_state(run_dir, data["evals"])
     agent_models = sorted(
-        {(str(u["meta"].get("agent", "")), str(u["meta"].get("model", "default"))) for u in units}
+        {
+            AgentModel(
+                str(u["meta"].get("agent", "")),
+                str(u["meta"].get("model") or "default"),
+            )
+            for u in units
+        }
     )
     executed_cases, skipped_slugs = _partition_cases(data["evals"], units)
     out_file = output_path or (run_dir / "report.md")
 
     lines = [f"# Skill Evaluation Report: {data['skill_name']}", ""]
-    if judge_model and is_same_family_judge(judge_model, [m for _, m in agent_models]):
-        lines.extend(
-            [
-                f"> **⚠ 同源評審風險提醒**：評審模型 `{judge_model}` 與受測模型同屬 "
-                f"`{detect_model_family(judge_model)}` 家族。"
-                "結果可能存在自我偏好偏誤，建議改用異源評審或進行人工覆核。",
-                "",
-            ]
-        )
+    lines.extend(_same_family_banner(judge_model, agent_models))
 
     lines.extend(
         _render_overview(

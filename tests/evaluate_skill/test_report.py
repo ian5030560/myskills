@@ -1,4 +1,6 @@
+import io
 import json
+import urllib.error
 from pathlib import Path
 
 import pytest
@@ -13,20 +15,29 @@ from report import (
     main as report_main,
 )
 
+_REAL_FETCH_FAMILIES = report_mod._fetch_online_model_families  # pylint: disable=protected-access
+
 
 @pytest.fixture(autouse=True)
 def _disable_live_model_registry(monkeypatch):
-    monkeypatch.setattr(report_mod, "_ONLINE_FAMILY_CACHE", {})
+    monkeypatch.setattr(report_mod, "_fetch_online_model_families", lambda timeout=3.0: {})
 
 
-def _write_unit(run_dir: Path, slug: str, model: str, condition: str, meta_extra: dict | None = None):
+def _write_unit(
+    run_dir: Path,
+    slug: str,
+    model: str,
+    condition: str,
+    meta_extra: dict | None = None,
+    agent: str = "custom",
+):
     cond_dir = "with" if condition == "with_skill" else "without"
-    unit_dir = run_dir / slug / f"custom__{model}" / cond_dir
+    unit_dir = run_dir / slug / f"{agent}__{model}" / cond_dir
     unit_dir.mkdir(parents=True, exist_ok=True)
     (unit_dir / "response.md").write_text("ok", encoding="utf-8")
     meta = {
         "case_id": 1,
-        "agent": "custom",
+        "agent": agent,
         "model": model,
         "condition": condition,
         "isolation_level": "strict-cli",
@@ -214,25 +225,10 @@ def test_generate_report_omits_unexecuted_cases_by_default_and_supports_all_case
 def _write_agent_unit(
     run_dir: Path, slug: str, agent: str, model: str, condition: str, meta_extra: dict | None = None
 ):
-    cond_dir = "with" if condition == "with_skill" else "without"
-    unit_dir = run_dir / slug / f"{agent}__{model}" / cond_dir
-    unit_dir.mkdir(parents=True, exist_ok=True)
-    (unit_dir / "response.md").write_text("ok", encoding="utf-8")
-    meta = {
-        "case_id": 1,
-        "agent": agent,
-        "model": model,
-        "condition": condition,
-        "isolation_level": "strict-cli",
-        "references_read": None,
-        "tokens": None,
-        "duration_ms": None,
-        "exit_code": 0,
-        "notes": "",
-    }
+    merged = {"references_read": None}
     if meta_extra:
-        meta.update(meta_extra)
-    (unit_dir / "meta.json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+        merged.update(meta_extra)
+    _write_unit(run_dir, slug, model, condition, meta_extra=merged, agent=agent)
 
 
 def test_generate_report_separates_same_model_across_agents_and_shows_not_reported(tmp_path):
@@ -504,40 +500,36 @@ def test_detect_model_family_prefers_online_registry_and_falls_back_safely():
 
 
 def test_detect_model_family_online_lookup_and_error_fallback(monkeypatch):
-    import io
-    import urllib.error
-    import report as report_mod
-
     payload = json.dumps({"data": [{"id": "x-ai/grok-3"}, {"id": "mistralai/mixtral-8x7b"}]})
 
     def fake_urlopen(req, timeout=3):  # pylint: disable=unused-argument
         return io.BytesIO(payload.encode("utf-8"))
 
+    monkeypatch.setattr(report_mod, "_fetch_online_model_families", _REAL_FETCH_FAMILIES)
     monkeypatch.setattr(report_mod.urllib.request, "urlopen", fake_urlopen)
-    report_mod._ONLINE_FAMILY_CACHE = None  # pylint: disable=protected-access
+    _REAL_FETCH_FAMILIES.cache_clear()
     assert detect_model_family("grok-3") == "x-ai"
 
     def failing_urlopen(req, timeout=3):  # pylint: disable=unused-argument
         raise urllib.error.URLError("offline")
 
     monkeypatch.setattr(report_mod.urllib.request, "urlopen", failing_urlopen)
-    report_mod._ONLINE_FAMILY_CACHE = None  # pylint: disable=protected-access
+    _REAL_FETCH_FAMILIES.cache_clear()
     assert detect_model_family("o5-mini") == "openai"
     assert detect_model_family("custom-a") == "unknown"
 
 
 def test_spec_edge_cases_alias_not_reported_relpath_and_malformed_json(tmp_path, monkeypatch):
-    import io
-
     # Malformed online JSON falls back safely
+    monkeypatch.setattr(report_mod, "_fetch_online_model_families", _REAL_FETCH_FAMILIES)
     monkeypatch.setattr(
         report_mod.urllib.request,
         "urlopen",
         lambda req, timeout=3: io.BytesIO(b'{"data": "not-a-list"}'),
     )
-    report_mod._ONLINE_FAMILY_CACHE = None  # pylint: disable=protected-access
+    _REAL_FETCH_FAMILIES.cache_clear()
     assert detect_model_family("custom-z") == "unknown"
-    monkeypatch.setattr(report_mod, "_ONLINE_FAMILY_CACHE", {})
+    monkeypatch.setattr(report_mod, "_fetch_online_model_families", lambda timeout=3.0: {})
 
     evals_path = tmp_path / "evals.json"
     evals_path.write_text(
